@@ -8,6 +8,7 @@ public sealed record AssistantOptions(string BaseUrl = "https://api.openai.com/v
     bool EnableMcp = false, bool UseStreaming = true, int MaxOutputTokens = 2000,
     bool IncludeRepositoryContent = true, string ExcludedPaths = "")
 {
+    // 解析并校验模型服务基础地址：远端仅允许 HTTPS，本机回环地址额外允许 HTTP，且禁止携带用户信息或查询串。
     public Uri Endpoint
     {
         get
@@ -19,12 +20,14 @@ public sealed record AssistantOptions(string BaseUrl = "https://api.openai.com/v
             return uri;
         }
     }
+    // 校验模型连接配置与内容访问规则，供助手会话和客户端工厂复用。
     public void Validate()
     {
         _ = Endpoint;
         if (string.IsNullOrWhiteSpace(Model) || Model.Length > 200) throw new ArgumentException("请填写模型名称。");
         ValidateContentAccess();
     }
+    // 校验排除路径配置长度，避免异常配置进入策略匹配。
     public void ValidateContentAccess()
     {
         if (ExcludedPaths is null || ExcludedPaths.Length > 8000) throw new ArgumentException("排除路径应为不超过 8000 字符的文本。");
@@ -33,6 +36,7 @@ public sealed record AssistantOptions(string BaseUrl = "https://api.openai.com/v
 
 public static class AssistantClientFactory
 {
+    // 创建 OpenAI 兼容的 IChatClient；远端服务强制要求 API Key，本机回环服务缺省时使用占位密钥。
     public static IChatClient Create(AssistantOptions options, string? apiKey)
     {
         options.Validate();

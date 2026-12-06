@@ -7,6 +7,7 @@ using Microsoft.Extensions.AI;
 
 internal static class ProjectReadingChecks
 {
+    // 覆盖项目概况缓存、按行阅读、排除策略、字面搜索、权限回收、链接隔离及内置助手联调的自动化验收检查。
     public static async Task RunAsync(string root, Func<string, Func<Task>, Task> check)
     {
         var path = Path.Combine(root, "project-reading"); Directory.CreateDirectory(path);
@@ -153,6 +154,7 @@ internal static class ProjectReadingChecks
         });
     }
 
+    // 测试辅助方法：解析 JSON 响应、校验断言以及验证受限访问必须被拒绝。
     private static JsonElement Json(string text) { using var doc = JsonDocument.Parse(text); return doc.RootElement.Clone(); }
     private static void Assert(bool value, string error) { if (!value) throw new Exception(error); }
     private static async Task Reject(Func<Task> action) { try { await action(); } catch { return; } throw new Exception("Expected access rejection"); }
@@ -161,6 +163,7 @@ internal static class ProjectReadingChecks
     {
         private int _step;
         public bool SawSource { get; private set; }
+        // 模拟模型依次触发 get_project_overview、search_code、read_file 工具调用，并在最后输出带源码引用的回答。
         public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
         {
             var results = messages.SelectMany(message => message.Contents).OfType<FunctionResultContent>().Select(result => result.Result?.ToString() ?? "").ToArray();

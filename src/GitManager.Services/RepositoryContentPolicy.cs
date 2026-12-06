@@ -5,8 +5,10 @@ namespace GitManager.Services;
 // One policy is enforced at the service boundary for both the local agent and MCP.
 public sealed record RepositoryContentPolicy(bool AllowDiff = true, bool AllowProject = true, string ExcludedPaths = "")
 {
+    // 内置默认排除目录：涵盖版本控制元数据、云凭证目录以及常见依赖和构建产物目录。
     private static readonly string[] ExcludedDirectories = [".git", ".svn", ".hg", ".aws", ".ssh", ".azure", "node_modules", "bin", "obj", "artifacts", "dist", "build", ".venv", "venv", "__pycache__", ".next"];
 
+    // 依次按内置排除目录、敏感路径规则与用户自定义排除模式（目录前缀或通配符）判断是否拒绝访问。
     public bool Excludes(string relative)
     {
         relative = relative.Replace('\\', '/');

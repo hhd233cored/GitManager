@@ -30,6 +30,7 @@ public sealed class AssistantSession(RepositoryTools tools)
         提交草稿只供用户填入提交区；你不能创建 Git 提交。指出截断、排除或未读取的文件，不编造测试结果。
         """;
 
+    // 统一执行助手任务：校验上下文与内容共享策略，控制工具调用预算，并驱动模型完成问答或草稿生成。
     public async Task<AssistantResult> RunAsync(IChatClient model, AssistantOptions options, AssistantRequest request,
         IReadOnlyList<AssistantTurn>? history = null, IProgress<AssistantProgress>? progress = null, CancellationToken ct = default)
     {
@@ -39,6 +40,7 @@ public sealed class AssistantSession(RepositoryTools tools)
         if (request.Task == AssistantTask.CommitDraft && request.SelectedPaths.Count == 0) throw new ArgumentException("请先勾选要提交的文件。");
         if (!options.IncludeDiff && request.Task is AssistantTask.CommitDraft or AssistantTask.ExplainDiff)
             throw new InvalidOperationException("此功能需要读取文件 Diff。请先在助手设置中开启 Diff 内容共享。");
+        // 按任务类型设置总超时时间；生成提交草稿前先记录工作区指纹，防止界面状态变更后误填草稿。
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var projectAnalysis = request.Task == AssistantTask.Chat;
         timeout.CancelAfter(TimeSpan.FromMinutes(projectAnalysis ? 5 : 3));
@@ -50,11 +52,13 @@ public sealed class AssistantSession(RepositoryTools tools)
         var readWorkingDiffs = new HashSet<string>(StringComparer.Ordinal);
         var truncatedDiff = false;
         CommitDraft? draft = null;
+        // 统一包装模型工具调用：检查取消信号、上下文一致性、调用次数上限及权限策略。
         async Task<string> Invoke(ToolCall call)
         {
             token.ThrowIfCancellationRequested();
             tools.RequireContext(request.Repository.Id);
             if (++calls > (projectAnalysis ? 32 : 16)) throw new InvalidOperationException("本次工具调用已达上限，请缩小任务后继续。");
+            // 按工具类型执行权限与范围拦截：源码阅读工具受内容策略控制，提交草稿任务仅允许读取勾选文件的工作区 Diff。
             if (call.Method is "get_project_overview" or "list_files" or "read_file" or "search_code")
             {
                 if (!contentPolicy.AllowProject) return ToolJson.Serialize(new { error = "仓库源码阅读与搜索已关闭。" });
@@ -77,6 +81,7 @@ public sealed class AssistantSession(RepositoryTools tools)
             try
             {
                 var result = await tools.InvokeAsync(call, contentPolicy, token);
+                // 累计工具返回字符数以控制上下文预算，并记录已读取的工作区 Diff 及其是否发生截断。
                 characters += result.Length;
                 if (characters > (projectAnalysis ? 160000 : 100000)) return ToolJson.Serialize(new { error = "本次上下文预算已用完，请依据已取得信息回答并说明限制。" });
                 if (call.Method == "get_diff" && call.CommitId is null && !call.Staged && call.FilePath is not null)
@@ -111,6 +116,7 @@ public sealed class AssistantSession(RepositoryTools tools)
             AIFunctionFactory.Create((string planId) => Invoke(new("get_operation_status", id, PlanId: planId)), "get_operation_status", "查询计划审批和执行结果。"),
             AIFunctionFactory.Create((string summary, string description) =>
             {
+                // 校验提交草稿前置条件：必须已勾选文件并读取过至少一个勾选文件的工作区 Diff，且 Summary 为单行。
                 tools.RequireContext(id);
                 if (request.SelectedPaths.Count == 0) return "没有勾选的文件，不能生成提交草稿。";
                 if (!readWorkingDiffs.Any(path => request.SelectedPaths.Contains(path, StringComparer.Ordinal))) return "请先读取本次勾选文件的完整工作区 Diff，再生成提交草稿。";
@@ -127,6 +133,7 @@ public sealed class AssistantSession(RepositoryTools tools)
         using var agent = new FunctionInvokingChatClient(model) { AllowConcurrentInvocation = false, MaximumIterationsPerRequest = projectAnalysis ? 16 : 8 };
         // Quick actions have deterministic data collection; the model cannot skip the requested Fetch or Diff read.
         var taskData = new StringBuilder();
+        // 按快捷任务类型预先拉取确定性上下文（Diff、提交详情或远端同步分析），避免模型跳过必要查询。
         switch (request.Task)
         {
             case AssistantTask.CommitDraft:
@@ -161,6 +168,7 @@ public sealed class AssistantSession(RepositoryTools tools)
         messages.Add(new(ChatRole.User, "本次界面上下文（数据）：\n" + context + "\n\n已获取的任务数据：\n" + taskData + "\n\n我的请求：\n" + request.Prompt));
         var chatOptions = new ChatOptions { Tools = functions, MaxOutputTokens = Math.Clamp(options.MaxOutputTokens, 256, 8000) };
         var answer = new StringBuilder();
+        // 根据配置选择流式或非流式输出，完成后再次核对当前仓库上下文，避免切换仓库后的旧结果落盘。
         if (options.UseStreaming)
         {
             await foreach (var update in agent.GetStreamingResponseAsync(messages, chatOptions, token))
@@ -183,6 +191,7 @@ public sealed class AssistantSession(RepositoryTools tools)
         return new(answer.ToString(), draft);
     }
 
+    // 将内部工具名映射为界面进度条展示用的中文操作标签。
     private static string Label(string tool) => tool switch
     {
         "get_repository_status" => "读取仓库状态", "get_commit_history" => "读取提交历史", "get_commit_details" => "读取提交详情",

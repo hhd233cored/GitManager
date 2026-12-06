@@ -20,13 +20,16 @@ internal sealed class ProjectReader(string? cacheDirectory)
     private sealed record Inventory(string[] Files, bool Truncated);
     private sealed record Source(string Path, string Hash, string[] Lines);
 
+    // 切换仓库或刷新状态时清空文本行缓存与项目概况缓存。
     public void Invalidate()
     {
         lock (_cacheLock) { _texts.Clear(); _overviewKey = null; _overview = null; }
     }
 
+    // 判断调用的方法名是否属于只读项目阅读工具集。
     internal static bool IsTool(string method) => method is "get_project_overview" or "list_files" or "read_file" or "search_code";
 
+    // 统一项目阅读工具入口：校验策略后通过信号量限制并发（最多 2 路），并为单次调用设置 25 秒超时。
     public async Task<string> InvokeAsync(RepositoryContext context, RepositoryContentPolicy policy, ToolCall call, CancellationToken ct)
     {
         if (!policy.AllowProject) throw new InvalidOperationException("仓库源码阅读与搜索已关闭。请在助手设置中启用内容共享与项目阅读。");
@@ -50,9 +53,11 @@ internal sealed class ProjectReader(string? cacheDirectory)
         finally { _readers.Release(); }
     }
 
+    // 规范化目录路径并判断目标文件是否位于指定子目录范围之内。
     private static string DirectoryPath(string? path) => string.IsNullOrWhiteSpace(path) || path == "." ? "" : RepositoryTools.NormalizeFilePath(path.TrimEnd('/', '\\'));
     private static bool Within(string file, string directory) => directory.Length == 0 || file.Equals(directory, StringComparison.OrdinalIgnoreCase)
         || file.StartsWith(directory + "/", StringComparison.OrdinalIgnoreCase);
+    // 校验待读取文件必须存在于经过策略过滤的 Git 工作区清单中。
     private static string RequireFile(Inventory inventory, string? path)
     {
         var relative = RepositoryTools.NormalizeFilePath(path);
@@ -60,6 +65,7 @@ internal sealed class ProjectReader(string? cacheDirectory)
             ?? throw new ArgumentException("文件不存在、不在 Git 文件清单内或已被排除。");
     }
 
+    // 通过 git ls-files（含未跟踪且未被 ignore 的文件）收集工作区清单，清理 GIT_* 环境变量并限制输出上限。
     private static async Task<Inventory> InventoryAsync(string root, RepositoryContentPolicy policy, CancellationToken ct)
     {
         CheckLinks(root, root);
@@ -90,6 +96,7 @@ internal sealed class ProjectReader(string? cacheDirectory)
         }
         finally { if (!process.HasExited) process.Kill(entireProcessTree: true); }
     }
+    // 带长度硬上限地读取子进程流，防止超大仓库输出耗尽内存。
     private static async Task<string> BoundedOutputAsync(StreamReader reader, int maximum, CancellationToken ct)
     {
         var output = new StringBuilder();
@@ -103,6 +110,7 @@ internal sealed class ProjectReader(string? cacheDirectory)
         return output.ToString();
     }
 
+    // 校验相对路径在规范化与链接检查后仍对应仓库内真实存在的普通文件。
     private static bool SafePath(string root, string relative)
     {
         try
@@ -114,6 +122,7 @@ internal sealed class ProjectReader(string? cacheDirectory)
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException) { return false; }
     }
+    // 自目标路径逐级向上校验至仓库根目录，拒绝越界路径以及任意符号链接/重解析点。
     private static void CheckLinks(string root, string absolute)
     {
         root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
@@ -127,6 +136,7 @@ internal sealed class ProjectReader(string? cacheDirectory)
         }
     }
 
+    // 安全读取单个文本文件：校验排除策略、链接与文件句柄真实路径，限制 1 MB、仅允许 UTF-8/BOM UTF-16，并按内容哈希缓存行数组。
     private async Task<Source> ReadAsync(string root, string relative, RepositoryContentPolicy policy, CancellationToken ct)
     {
         if (policy.Excludes(relative)) throw new InvalidOperationException("该路径已被内容访问策略排除。");
@@ -169,6 +179,7 @@ internal sealed class ProjectReader(string? cacheDirectory)
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint GetFinalPathNameByHandle(SafeFileHandle handle, StringBuilder path, uint length, uint flags);
+    // 在 Windows 下通过已打开的文件句柄反查最终规范路径，防止打开瞬间的符号链接/重定向绕过。
     private static void ValidateHandle(SafeFileHandle handle, string expected)
     {
         if (!OperatingSystem.IsWindows()) return;
@@ -181,9 +192,11 @@ internal sealed class ProjectReader(string? cacheDirectory)
         if (!path.Equals(expected, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("实际文件路径与仓库路径不一致，不读取重定向的文件。");
     }
 
+    // 生成供界面只读源码预览窗口解析的内部引用 URI（包含仓库 ID、相对路径、行号与内容哈希）。
     internal static string Citation(string id, string path, int line, string hash) =>
         $"gitmanager-source://{id}/?path={Uri.EscapeDataString(path)}&line={line}&hash={hash}";
 
+    // 按 1 起始行号分页截取文本（单次上限 200 行、16000 字符），并附带可点击定位的源码引用链接。
     private static string Describe(RepositoryContext context, Source source, ToolCall call)
     {
         var start = Math.Max(1, call.StartLine);
@@ -207,6 +220,7 @@ internal sealed class ProjectReader(string? cacheDirectory)
             nextLine = next <= source.Lines.Length ? (int?)next : null, citation = Citation(context.Id, source.Path, start, source.Hash) });
     }
 
+    // 按指定目录与展开深度折叠文件清单，并输出分页结果与下一页偏移量。
     private static string List(RepositoryContext context, Inventory inventory, ToolCall call)
     {
         var directory = DirectoryPath(call.FilePath);
@@ -224,6 +238,7 @@ internal sealed class ProjectReader(string? cacheDirectory)
             nextSkip = skip + page.Length < entries.Length ? (int?)(skip + page.Length) : null, inventoryTruncated = inventory.Truncated });
     }
 
+    // 工作区字面搜索：受扫描文件数（3000）与累计字符量（24 MB）预算约束，超限时标记 scanLimited 提示缩小目录。
     private async Task<string> SearchAsync(RepositoryContext context, Inventory inventory, RepositoryContentPolicy policy, ToolCall call, CancellationToken ct)
     {
         if (string.IsNullOrEmpty(call.Query) || call.Query.Length > 300 || call.Query.Contains('\n') || call.Query.Contains('\r')) throw new ArgumentException("请输入 1–300 字符的单行文字查询（按字面匹配）。");
@@ -267,6 +282,7 @@ internal sealed class ProjectReader(string? cacheDirectory)
             note = scanLimited ? "扫描预算已达上限，请限定 filePath 为更具体的目录或文件。" : "分页期间工作区可能变化；每个结果附带独立内容哈希。" });
     }
 
+    // 汇总静态项目概况（目录结构、扩展名分布、README 与项目清单摘录），按清单与内容哈希复用内存缓存。
     private async Task<string> OverviewAsync(RepositoryContext context, Inventory inventory, RepositoryContentPolicy policy, CancellationToken ct)
     {
         var names = new[] { "package.json", "pyproject.toml", "requirements.txt", "pom.xml", "cargo.toml", "go.mod", "global.json", "directory.build.props", "cmakelists.txt", "dockerfile" };
