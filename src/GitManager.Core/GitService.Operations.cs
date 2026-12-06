@@ -11,6 +11,7 @@ public sealed partial class GitService
     private async Task VerifyPreviewAsync(string path, OperationPreview preview, CancellationToken ct)
     {
         await EnsureIdleAsync(path, ct);
+        // 执行前重新核对仓库、分支和 HEAD，防止确认后执行已经过期的预览。
         var repository = await GetRepositoryAsync(path, ct);
         if (!System.IO.Path.GetFullPath(path).Equals(System.IO.Path.GetFullPath(preview.RepositoryPath), StringComparison.OrdinalIgnoreCase)
             || repository.Branch != preview.Branch || await ResolveCommitAsync(path, "HEAD", ct) != preview.Head)
@@ -25,6 +26,7 @@ public sealed partial class GitService
         if (info.IsDetached) throw new GitException("请先切换到本地分支，再修改提交历史。");
         var head = await ResolveCommitAsync(path, "HEAD", ct);
         var resolved = await ResolveCommitAsync(path, target, ct);
+        //         // 分别统计只在当前分支和只在目标历史里的提交，供预览界面对照。
         var local = await CommitSummariesAsync(path, resolved + ".." + head, ct);
         var incoming = await CommitSummariesAsync(path, head + ".." + resolved, ct);
         var stat = (await Run(path, ct, "diff", "--stat", head, resolved, "--")).Output;
@@ -43,6 +45,7 @@ public sealed partial class GitService
         {
             var absolute = ValidateFilePath(path, relative);
             if (Directory.Exists(absolute)) throw new GitException($"目标文件 {relative} 在本地是目录，请先备份该目录。");
+            // 同时检查目标路径和它的父目录，因为父目录的位置也可能被忽略文件占用。
             for (var candidate = relative; candidate.Length > 0; candidate = System.IO.Path.GetDirectoryName(candidate)?.Replace('\\', '/') ?? "")
                 if (File.Exists(ValidateFilePath(path, candidate)) && !tracked.Contains(candidate) && !untracked.Contains(candidate))
                     throw new GitException($"忽略文件 {candidate} 会被覆盖，请先手动备份或移走该文件。");
@@ -54,6 +57,7 @@ public sealed partial class GitService
         await VerifyPreviewAsync(path, preview, ct);
         if (mode == ResetMode.Hard) await EnsureNoIgnoredObstructionsAsync(path, preview.Target, ct);
         var backup = await CreateRecoveryAsync(path, $"重置到 {preview.Target[..8]}（{mode}）", true, ct);
+        //         // 创建恢复点时暂存了本地改动，软重置和混合重置前要先把这些改动还原。
         if (mode != ResetMode.Hard && backup.StashId is not null)
             await Run(path, ct, "stash", "apply", "--index", backup.StashId);
         await Run(path, ct, "reset", "--" + mode.ToString().ToLowerInvariant(), preview.Target);
@@ -69,6 +73,7 @@ public sealed partial class GitService
         if (commit.Parents.Count > 1 && (mainline < 1 || mainline > commit.Parents.Count))
             throw new GitException("撤销合并提交时，请选择作为主线的父提交。");
         var args = new List<string> { "revert", "--no-edit" };
+        //         // 撤销合并提交时，Git 以所选父提交为基准，反向应用这次合并相对于它的改动。
         if (commit.Parents.Count > 1) args.AddRange(["--mainline", mainline.ToString()]);
         args.Add(preview.Target);
         await StartSequencedOperationAsync(path, preview, RepositoryOperationKind.Revert, args, ct);
@@ -82,12 +87,14 @@ public sealed partial class GitService
         await VerifyPreviewAsync(path, preview, ct);
         if (kind is RepositoryOperationKind.Rebase or RepositoryOperationKind.Merge) await EnsureNoIgnoredObstructionsAsync(path, preview.Target, ct);
         var backup = await CreateRecoveryAsync(path, preview.Title, true, ct);
+        // 运行 Git 命令前保存操作会话，便于冲突后继续或中止，并找回原有改动。
         var session = new OperationSession(kind, backup.Reference, backup.StashId);
         await WriteSessionAsync(path, session, ct);
         var result = await _runner.RunAsync(path, ["-c", "core.editor=true", .. arguments], ct, false);
         var state = await GetOperationAsync(path, ct);
         if (result.ExitCode != 0)
         {
+            //             // 如果会话已进入恢复改动阶段，先还原本地改动，再报告 Git 命令的错误。
             if (state.Kind is RepositoryOperationKind.RestoreChanges) await FinishSessionAsync(path, session, ct);
             throw new GitException(result.Error.Trim().Length > 0 ? result.Error.Trim() : result.Output.Trim(), result.ExitCode);
         }
@@ -111,6 +118,7 @@ public sealed partial class GitService
         await EnsureCleanAsync(path, ct);
         id = await ResolveCommitAsync(path, id, ct);
         var backup = await CreateRecoveryAsync(path, "应用 Stash 前", false, ct);
+        // Stash 的第三个父提交（如果存在）记录了当时一并保存的未跟踪或忽略文件。
         var third = await OptionalRevisionAsync(path, id + "^3", ct);
         var introduced = third is null ? [] : (await Run(path, ct, "ls-tree", "-r", "--name-only", "-z", third)).Output.Split('\0', StringSplitOptions.RemoveEmptyEntries);
         foreach (var file in introduced)
@@ -131,6 +139,7 @@ public sealed partial class GitService
             await WriteSessionAsync(path, session with { DropStash = false }, ct);
             throw new GitException(result.Error.Trim().Length > 0 ? result.Error.Trim() : result.Output.Trim(), result.ExitCode);
         }
+        //         // 只有应用成功才删除原 Stash，冲突或其他失败可以保留它供后续恢复。
         if (drop) await DropStashByIdAsync(path, id, ct);
         await ClearSessionAsync(path, ct);
     }
@@ -163,6 +172,7 @@ public sealed partial class GitService
             var backup = (await GetRecoveryPointsAsync(path, ct)).Single(point => point.Reference == session.RecoveryReference);
             await ValidateRecoveryAsync(path, backup, ct);
             await Run(path, ct, "reset", "--hard", backup.Head);
+            //             // 重置只能恢复已跟踪的内容，再按会话记录移除这次 Stash 引入的文件。
             foreach (var file in session.IntroducedFiles ?? [])
             {
                 ValidateFilePath(path, file);
@@ -201,6 +211,7 @@ public sealed partial class GitService
             var result = await _runner.RunAsync(path, ["show", $":{stage}:{relative}"], ct, false);
             return result.ExitCode == 0 ? result.Output : null;
         }
+        //         // 冲突索引的阶段 2 和阶段 3 分别对应 Git 的 ours 和 theirs，缺失的一侧表示该版本没有这个文件。
         var current = await ReadStage(2);
         var incoming = await ReadStage(3);
         var result = File.Exists(ValidateFilePath(path, relative)) ? await File.ReadAllTextAsync(ValidateFilePath(path, relative), ct) : "";
@@ -218,6 +229,7 @@ public sealed partial class GitService
                 throw new GitException("文件仍包含冲突标记，请处理后再保存。");
             var absolute = ValidateFilePath(path, relative);
             var previous = File.Exists(absolute) ? await File.ReadAllBytesAsync(absolute, ct) : [];
+            //             // 保存手动解决的内容时沿用原文件的 UTF-8 BOM 和 CRLF 或 LF 换行习惯。
             var withBom = previous.AsSpan().StartsWith(new byte[] { 0xEF, 0xBB, 0xBF });
             var newline = content.Result.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
             var normalized = edited.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');

@@ -22,6 +22,7 @@ public static class GraphLayout
     // A lineage owns one column until it ends, so discovering another branch cannot bend it.
     public static GraphLayoutResult Build(IReadOnlyList<CommitInfo> commits, int? rowLimit = null, CancellationToken ct = default)
     {
+        // 每条活跃轨道都记着下一个要连接的祖先提交，遍历到该提交时再绘制连接线。
         var active = new List<Lane>();
         var outputCount = Math.Min(commits.Count, Math.Max(0, rowLimit ?? commits.Count));
         var logical = new List<LogicalRow>(outputCount);
@@ -29,6 +30,7 @@ public static class GraphLayout
         var nextColor = 0;
         Lane CreateLane(string target, DateTimeOffset date, int row, int? color = null)
         {
+            //             // 颜色编号也用作轨道索引，只有首次分配该编号时才创建记录。
             if (color is null) lineages.Add(new Lineage(nextColor, date, row));
             return new Lane(target, color ?? nextColor++);
         }
@@ -36,6 +38,7 @@ public static class GraphLayout
         {
             ct.ThrowIfCancellationRequested();
             var commit = commits[rowIndex];
+            //             // 保留上一行传下来的轨道，用它们绘制从当前行顶部进入的线段。
             var before = active.ToArray();
             // Several lineages can be waiting for the same ancestor. Keep their colors
             // separate until that ancestor, where the oldest lineage owns the node.
@@ -48,6 +51,7 @@ public static class GraphLayout
             }
             var nodeColor = active[nodeLane].Color;
             active.RemoveAll(lane => lane.Target == commit.Id);
+            // 第一父提交沿用当前节点的颜色，其余父提交连接到已有轨道或开启新轨道。
             var parentLanes = new List<Lane>();
             for (var p = 0; p < commit.Parents.Count; p++)
             {
@@ -60,6 +64,7 @@ public static class GraphLayout
                 }
                 parentLanes.Add(lane);
             }
+            //             // 每行用相对坐标表示高度：0 是顶部，0.5 是节点中心，1 是底部。
             var edges = new List<LogicalEdge>();
             foreach (var lane in before)
             {
@@ -68,6 +73,7 @@ public static class GraphLayout
             }
             foreach (var parentLane in parentLanes)
                 edges.Add(new LogicalEdge(nodeColor, .5, parentLane.Color, 1, parentLane.Color));
+            //             // 节点和连线都会占用列，把轨道的结束位置延长到它最后出现的行。
             lineages[nodeColor].End = rowIndex;
             foreach (var edge in edges)
             {
@@ -81,6 +87,7 @@ public static class GraphLayout
 
         // Allocate older overlapping side lineages first. Non-overlapping branches
         // can reuse a column; newer overlapping ones remain to their right.
+        //         // 第一条轨道保留默认的第 0 列，侧轨道从与它们重叠的已占用列右侧开始分配。
         var occupied = new ColumnOccupancy(commits.Count);
         foreach (var lineage in lineages.Skip(1).OrderBy(item => item.Date).ThenByDescending(item => item.Color))
         {
@@ -93,6 +100,7 @@ public static class GraphLayout
         foreach (var row in logical)
         {
             ct.ThrowIfCancellationRequested();
+            // 列号分配完成后，把连线端点的颜色编号转换为界面使用的列坐标。
             var edges = row.Edges.Select(edge => new GraphEdge(lineages[edge.FromColor].Column, edge.FromY,
                 lineages[edge.ToColor].Column, edge.ToY, edge.Color)).ToArray();
             var nodeLane = lineages[row.Color].Column;
@@ -106,6 +114,7 @@ public static class GraphLayout
     // Range maximum with lazy max updates keeps column planning O((rows + branches) log rows).
     private sealed class ColumnOccupancy(int count)
     {
+        //         // 线段树分别记录区间的最高列号，以及曾覆盖整个区间的最高列号。
         private readonly int[] _maximum = new int[Math.Max(1, count * 4)];
         private readonly int[] _reserved = new int[Math.Max(1, count * 4)];
         public int Maximum(int from, int to) => Query(1, 0, count - 1, from, to);
