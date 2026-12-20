@@ -4,54 +4,102 @@
         xmlns:controls="clr-namespace:GitManager.App.Controls"
         xmlns:vm="clr-namespace:GitManager.App.ViewModels"
         Title="GitManager" Icon="Assets/AppIcon.ico" Width="1440" Height="900" MinWidth="1080" MinHeight="680" WindowStyle="None"
+        Style="{StaticResource AppWindowStyle}"
         WindowStartupLocation="CenterScreen" PreviewKeyDown="Window_PreviewKeyDown" AllowDrop="True" Drop="Window_Drop">
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="30" ResizeBorderThickness="6" CornerRadius="0" GlassFrameThickness="0" UseAeroCaptionButtons="False" />
+        <WindowChrome CaptionHeight="32" ResizeBorderThickness="6" CornerRadius="0" GlassFrameThickness="0" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
     <Window.Resources>
-        <Style x:Key="HistoryFileButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /><Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Style.Triggers><DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Background" Value="#DBEAFE" /></DataTrigger></Style.Triggers>
+        <Style x:Key="HistoryFileButton" TargetType="Button" BasedOn="{StaticResource SubtleButton}">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="5,0,9,0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter Property="Background" Value="{StaticResource SelectedBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
         <Style x:Key="CompactToolbarButton" TargetType="Button" BasedOn="{StaticResource ToolbarButton}">
-            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="Height" Value="44" />
         </Style>
         <Style x:Key="CommitExpander" TargetType="ToggleButton">
             <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
-            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton"><Border x:Name="Chrome" Background="Transparent"><Path x:Name="Arrow" Data="M 0,0 L 3,3 L 0,6" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.2" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Arrow" Property="Data" Value="M 0,0 L 3,3 L 6,0" /></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Background" Value="#DAE7F4" /></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Chrome" Background="Transparent" CornerRadius="4">
+                            <Path x:Name="Arrow" Data="M 0,0 L 3,3 L 0,6" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.3"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Arrow" Property="Data" Value="M 0,0 L 3,3 L 6,0" />
+                                <Setter TargetName="Arrow" Property="Stroke" Value="{StaticResource BlueBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="#DCE9FA" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Window.Resources>
-    <Grid Background="White">
-        <Grid.ColumnDefinitions><ColumnDefinition x:Name="WorkspaceColumn" Width="*" /><ColumnDefinition x:Name="AssistantSplitterColumn" Width="0" /><ColumnDefinition x:Name="AssistantColumn" Width="0" /></Grid.ColumnDefinitions>
+
+    <Grid Background="{StaticResource SurfaceBrush}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="WorkspaceColumn" Width="*" />
+            <ColumnDefinition x:Name="AssistantSplitterColumn" Width="0" />
+            <ColumnDefinition x:Name="AssistantColumn" Width="0" />
+        </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-            <RowDefinition Height="30" />
-            <RowDefinition Height="51" />
+            <RowDefinition Height="32" />
+            <RowDefinition Height="58" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="29" />
+            <RowDefinition Height="28" />
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Grid.ColumnSpan="3" Background="#24292F" BorderBrush="#41474E" BorderThickness="0,0,0,1">
+        <!-- Row 0: Obsidian Dark Titlebar -->
+        <Border Grid.Row="0" Grid.ColumnSpan="3" Background="#13171F" BorderBrush="#232A36" BorderThickness="0,0,0,1">
             <DockPanel LastChildFill="True" Margin="12,0,0,0">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True">
-                    <Button Style="{StaticResource ToolbarButton}" Width="45" Padding="0" BorderThickness="0" Click="Minimize_Click" ToolTip="最小化" AutomationProperties.Name="最小化窗口">
-                        <Path Data="M 0,4 L 10,4" Stroke="#D0D7DE" StrokeThickness="1" Width="10" Height="9" Stretch="None" HorizontalAlignment="Center" />
+                    <Button Style="{StaticResource CaptionButton}" Width="44" Click="Minimize_Click" ToolTip="最小化" AutomationProperties.Name="最小化窗口">
+                        <Path Data="M 0,4 L 10,4" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1.1" Width="10" Height="9" Stretch="None" HorizontalAlignment="Center" />
                     </Button>
-                    <Button Style="{StaticResource ToolbarButton}" Width="45" Padding="0" BorderThickness="0" Click="Maximize_Click" ToolTip="最大化 / 还原" AutomationProperties.Name="最大化或还原窗口">
-                        <Path Data="M 0,0 L 9,0 L 9,9 L 0,9 Z" Stroke="#D0D7DE" StrokeThickness="1" Width="10" Height="10" Stretch="None" HorizontalAlignment="Center" />
+                    <Button Style="{StaticResource CaptionButton}" Width="44" Click="Maximize_Click" ToolTip="最大化 / 还原" AutomationProperties.Name="最大化或还原窗口">
+                        <Path Data="M 0.5,0.5 L 8.5,0.5 L 8.5,8.5 L 0.5,8.5 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1.1" Width="9" Height="9" Stretch="None" HorizontalAlignment="Center" />
                     </Button>
-                    <Button Style="{StaticResource CaptionCloseButton}" Width="45" Padding="0" BorderThickness="0" Click="Exit_Click" ToolTip="关闭" AutomationProperties.Name="关闭窗口">
-                        <Path Data="M 0,0 L 10,10 M 0,10 L 10,0" Stroke="#D0D7DE" StrokeThickness="1" Width="11" Height="11" Stretch="None" HorizontalAlignment="Center" />
+                    <Button Style="{StaticResource CaptionCloseButton}" Width="44" Click="Exit_Click" ToolTip="关闭" AutomationProperties.Name="关闭窗口">
+                        <Path Data="M 0.5,0.5 L 9.5,9.5 M 9.5,0.5 L 0.5,9.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1.2" Width="10" Height="10" Stretch="None" HorizontalAlignment="Center" />
                     </Button>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" Margin="0,0,20,0">
-                    <Border Width="17" Height="17" Background="#3D8BEB" CornerRadius="5" Margin="0,0,8,0">
-                        <Path Data="M 5,4 L 5,13 M 5,8 C 5,11 12,5 12,3" Stroke="White" StrokeThickness="1.5" Stretch="None" />
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" Margin="0,0,18,0" VerticalAlignment="Center">
+                    <Border Width="18" Height="18" CornerRadius="5" Margin="0,0,8,0">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#3B82F6" Offset="0" />
+                                <GradientStop Color="#0969DA" Offset="1" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Path Data="M 5.5,4 L 5.5,13.5 M 5.5,8.5 C 5.5,11 12.5,6 12.5,3.5" Stroke="White" StrokeThickness="1.6"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stretch="None" />
                     </Border>
-                    <TextBlock Text="GitManager" Foreground="#F6F8FA" FontWeight="SemiBold" FontSize="11.5" />
+                    <TextBlock Text="GitManager" Foreground="#F8FAFC" FontWeight="SemiBold" FontSize="12" />
                 </StackPanel>
                 <Menu DockPanel.Dock="Left" Background="Transparent" VerticalAlignment="Center" FontSize="11.5" WindowChrome.IsHitTestVisibleInChrome="True">
-                    <MenuItem x:Name="FileMenuItem" Header="文件 (_F)" Foreground="#D0D7DE">
+                    <Menu.Resources>
+                        <Style TargetType="MenuItem" BasedOn="{StaticResource DarkMenuItem}" />
+                        <Style TargetType="Separator" BasedOn="{StaticResource DarkSeparator}" />
+                        <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator" BasedOn="{StaticResource DarkSeparator}" />
+                    </Menu.Resources>
+                    <MenuItem x:Name="FileMenuItem" Header="文件 (_F)" Foreground="#CBD5E1">
                         <MenuItem Header="添加本地仓库…" InputGestureText="Ctrl+O" Click="OpenRepository_Click" />
                         <MenuItem Header="克隆仓库…" Click="CloneRepository_Click" />
                         <Separator />
@@ -60,13 +108,13 @@
                         <Separator />
                         <MenuItem Header="退出" Click="Exit_Click" />
                     </MenuItem>
-                    <MenuItem Header="视图 (_V)" Foreground="#D0D7DE">
+                    <MenuItem Header="视图 (_V)" Foreground="#CBD5E1">
                         <MenuItem Header="变更 Changes" InputGestureText="Ctrl+1" Click="Changes_Click" />
                         <MenuItem Header="历史 History" InputGestureText="Ctrl+2" Click="History_Click" />
                         <Separator />
                         <MenuItem Header="刷新仓库" InputGestureText="F5" Command="{Binding RefreshCommand}" />
                     </MenuItem>
-                    <MenuItem x:Name="RepositoryActionsMenu" Header="仓库 (_R)" Foreground="#D0D7DE">
+                    <MenuItem x:Name="RepositoryActionsMenu" Header="仓库 (_R)" Foreground="#CBD5E1">
                         <MenuItem Header="管理仓库列表…" Click="ManageRepositories_Click" />
                         <MenuItem Header="在资源管理器中打开" Click="RevealRepository_Click" IsEnabled="{Binding HasRepository}" />
                         <Separator />
@@ -79,11 +127,11 @@
                         <MenuItem Header="查看 Stash…" Click="Stashes_Click" IsEnabled="{Binding HasRepository}" />
                         <MenuItem Header="备份与恢复…" Click="Recovery_Click" IsEnabled="{Binding HasRepository}" />
                     </MenuItem>
-                    <MenuItem Header="分支 (_B)" Foreground="#D0D7DE">
+                    <MenuItem Header="分支 (_B)" Foreground="#CBD5E1">
                         <MenuItem Header="新建分支…" Click="NewBranch_Click" IsEnabled="{Binding HasRepository}" />
                         <MenuItem Header="将当前分支变基到…" Click="Rebase_Click" IsEnabled="{Binding CanStartOperation}" />
                     </MenuItem>
-                    <MenuItem Header="帮助 (_H)" Foreground="#D0D7DE">
+                    <MenuItem Header="帮助 (_H)" Foreground="#CBD5E1">
                         <MenuItem Header="Git 助手" Click="ToggleAssistant_Click" />
                         <MenuItem Header="助手与 MCP 设置…" Click="AssistantSettings_Click" />
                         <Separator />
@@ -95,62 +143,121 @@
             </DockPanel>
         </Border>
 
-        <Border Grid.Row="1" Grid.ColumnSpan="3" Background="#24292F">
-            <Grid>
+        <!-- Row 1: Modern Dark Slate Pill Action Toolbar -->
+        <Border Grid.Row="1" Grid.ColumnSpan="3" Background="#181E27" BorderBrush="#0F141B" BorderThickness="0,0,0,1" Padding="10,0">
+            <Grid VerticalAlignment="Center">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="135" />
-                    <ColumnDefinition Width="165" />
+                    <ColumnDefinition Width="190" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="172" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="212" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Button x:Name="RepositorySelectorButton" Style="{StaticResource CompactToolbarButton}" Click="RepositorySelector_Click" ToolTip="{Binding RepositoryPath}">
+
+                <Button x:Name="RepositorySelectorButton" Grid.Column="0" Style="{StaticResource CompactToolbarButton}" Click="RepositorySelector_Click" ToolTip="{Binding RepositoryPath}">
                     <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /></Grid.ColumnDefinitions>
-                        <Path x:Name="RepositoryToolbarIcon" Grid.Column="0" Data="M 1,1 L 14,1 L 14,17 L 1,17 Z M 4,1 L 4,17 M 6,13 L 11,13" Stroke="#D0D7DE" StrokeThickness="1.3" Width="13.5" Height="15" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center" />
-                        <StackPanel Grid.Column="1">
-                            <TextBlock Text="Current repository" Foreground="#AEB8C4" FontSize="9" Margin="0,0,0,2" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding RepositoryName}" FontSize="11.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        </StackPanel>
-                        <Path x:Name="RepositoryDropdownArrow" Grid.Column="2" Data="M 0,0 L 7,0 L 3.5,4 Z" Fill="#D0D7DE" Width="7" Height="4" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="32" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="14" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.RowSpan="2" Width="26" Height="26" CornerRadius="7" Background="#1E3252" HorizontalAlignment="Left" VerticalAlignment="Center">
+                            <Path x:Name="RepositoryToolbarIcon" Data="M 1,1 L 13,1 L 13,16 L 1,16 Z M 4,1 L 4,16 M 6,12 L 10,12"
+                                  Stroke="#60A5FA" StrokeThickness="1.3" Width="11.5" Height="13" Stretch="Uniform"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Grid.Column="1" Text="Current repository" Foreground="#94A3B8" FontSize="9.5" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding RepositoryName}" Foreground="#F8FAFC" FontSize="11.5" FontWeight="SemiBold" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                        <Path x:Name="RepositoryDropdownArrow" Grid.RowSpan="2" Grid.Column="2" Data="M 0,0 L 3.5,3.5 L 7,0" Stroke="#94A3B8"
+                              StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Grid>
                 </Button>
-                <Button x:Name="BranchSelectorButton" Grid.Column="1" Style="{StaticResource CompactToolbarButton}" Click="BranchSelector_Click" IsEnabled="{Binding HasRepository}" ToolTip="切换或创建分支">
+
+                <Button x:Name="BranchSelectorButton" Grid.Column="2" Style="{StaticResource CompactToolbarButton}" Click="BranchSelector_Click" IsEnabled="{Binding HasRepository}" ToolTip="切换或创建分支">
                     <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /></Grid.ColumnDefinitions>
-                        <Path x:Name="BranchToolbarIcon" Grid.Column="0" Data="M 4,3 L 4,17 M 4,12 C 4,9 14,12 14,4 M 2,1 L 6,1 L 6,5 L 2,5 Z M 12,1 L 16,1 L 16,5 L 12,5 Z M 2,16 L 6,16 L 6,20 L 2,20 Z" Stroke="#D0D7DE" StrokeThickness="1.3" Width="13.5" Height="15.75" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center" />
-                        <StackPanel Grid.Column="1">
-                            <TextBlock Text="Current branch" Foreground="#AEB8C4" FontSize="9" Margin="0,0,0,2" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding BranchName}" FontSize="11.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        </StackPanel>
-                        <Path x:Name="BranchDropdownArrow" Grid.Column="2" Data="M 0,0 L 7,0 L 3.5,4 Z" Fill="#D0D7DE" Width="7" Height="4" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="32" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="14" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.RowSpan="2" Width="26" Height="26" CornerRadius="7" Background="#17362D" HorizontalAlignment="Left" VerticalAlignment="Center">
+                            <Path x:Name="BranchToolbarIcon" Data="M 4,3 L 4,17 M 4,12 C 4,9 14,12 14,4 M 2,1 L 6,1 L 6,5 L 2,5 Z M 12,1 L 16,1 L 16,5 L 12,5 Z M 2,16 L 6,16 L 6,20 L 2,20 Z"
+                                  Stroke="#34D399" StrokeThickness="1.3" Width="12" Height="14" Stretch="Uniform"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Grid.Column="1" Text="Current branch" Foreground="#94A3B8" FontSize="9.5" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding BranchName}" Foreground="#F8FAFC" FontSize="11.5" FontWeight="SemiBold" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                        <Path x:Name="BranchDropdownArrow" Grid.RowSpan="2" Grid.Column="2" Data="M 0,0 L 3.5,3.5 L 7,0" Stroke="#94A3B8"
+                              StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Grid>
                 </Button>
-                <Button x:Name="SyncButton" Grid.Column="2" Style="{StaticResource CompactToolbarButton}" Command="{Binding SyncCommand}" ToolTip="{Binding SyncToolTip}" AutomationProperties.Name="{Binding SyncTitle}">
+
+                <Button x:Name="SyncButton" Grid.Column="4" Style="{StaticResource CompactToolbarButton}" Command="{Binding SyncCommand}" ToolTip="{Binding SyncToolTip}" AutomationProperties.Name="{Binding SyncTitle}">
                     <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                        <TextBlock x:Name="SyncToolbarIcon" Grid.RowSpan="2" Text="{Binding SyncGlyph}" FontSize="13.5" Foreground="#D0D7DE" HorizontalAlignment="Left" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="{Binding SyncTitle}" FontWeight="SemiBold" FontSize="11.5" TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="SyncSubtitleText" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding SyncSubtitle}" ToolTip="{Binding SyncSubtitle}" Foreground="#AEB8C4" FontSize="9" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
-                        <Border Grid.Column="2" Background="#56616D" CornerRadius="8" Padding="4,1" Margin="4,0,0,0" VerticalAlignment="Center" Visibility="{Binding HasSyncBadge, Converter={StaticResource BoolVisibility}}">
-                            <TextBlock Text="{Binding SyncBadge}" FontSize="10" Foreground="#F6F8FA" />
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="32" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.RowSpan="2" Width="26" Height="26" CornerRadius="7" Background="#2B3444" HorizontalAlignment="Left" VerticalAlignment="Center">
+                            <TextBlock x:Name="SyncToolbarIcon" Text="{Binding SyncGlyph}" FontSize="12.5" Foreground="#E2E8F0"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Grid.Column="1" Text="{Binding SyncTitle}" Foreground="#F8FAFC" FontWeight="SemiBold" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="SyncSubtitleText" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding SyncSubtitle}" ToolTip="{Binding SyncSubtitle}"
+                                   Foreground="#94A3B8" FontSize="9.5" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                        <Border Grid.Column="2" Background="#2563EB" CornerRadius="9" Padding="6,1" Margin="5,0,0,0" VerticalAlignment="Center"
+                                Visibility="{Binding HasSyncBadge, Converter={StaticResource BoolVisibility}}">
+                            <TextBlock Text="{Binding SyncBadge}" FontSize="9.5" FontWeight="SemiBold" Foreground="White" />
                         </Border>
                     </Grid>
                 </Button>
-                <Button x:Name="ToggleAssistantButton" Grid.Column="3" Content="✧  助手" Click="ToggleAssistant_Click" Style="{StaticResource CompactToolbarButton}" HorizontalAlignment="Right" Width="85" FontSize="11.5" BorderThickness="1,0,0,0" ToolTip="打开 Git 助手" />
+
+                <Button x:Name="ToggleAssistantButton" Grid.Column="5" Click="ToggleAssistant_Click" Style="{StaticResource AssistantToggleButton}"
+                        HorizontalAlignment="Right" Height="38" Padding="14,5" FontSize="11.5" ToolTip="打开或收起 Git 助手" AutomationProperties.Name="Git 助手">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Data="M 6,0.5 L 7.5,4.5 L 11.5,6 L 7.5,7.5 L 6,11.5 L 4.5,7.5 L 0.5,6 L 4.5,4.5 Z"
+                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              Width="12" Height="12" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Git 助手" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
             </Grid>
         </Border>
 
-        <Border Grid.Row="2" Grid.ColumnSpan="3" Background="#FFF4E5" BorderBrush="#EDC986" BorderThickness="0,0,0,1" Visibility="{Binding HasError, Converter={StaticResource BoolVisibility}}">
-            <DockPanel Margin="16,9">
-                <Button DockPanel.Dock="Right" Content="关闭" Command="{Binding DismissErrorCommand}" Padding="10,3" Margin="16,0,0,0" />
-                <TextBlock DockPanel.Dock="Left" Text="!" Foreground="#9A6700" FontWeight="Bold" FontSize="18" Margin="0,0,12,0" />
-                <TextBox Text="{Binding Error, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" BorderThickness="0" Background="Transparent" Foreground="#7D4E00" MaxHeight="110" VerticalScrollBarVisibility="Auto" Padding="0" />
+        <!-- Row 2: Global Error Banner -->
+        <Border Grid.Row="2" Grid.ColumnSpan="3" Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="0,0,0,1" Visibility="{Binding HasError, Converter={StaticResource BoolVisibility}}">
+            <DockPanel Margin="14,8">
+                <Button DockPanel.Dock="Right" Content="关闭" Command="{Binding DismissErrorCommand}" Padding="10,4" Margin="14,0,0,0" VerticalAlignment="Top" />
+                <Border DockPanel.Dock="Left" Width="20" Height="20" CornerRadius="10" Background="#FEE2E2" Margin="0,1,10,0" VerticalAlignment="Top">
+                    <TextBlock Text="!" Foreground="{StaticResource RedBrush}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBox Text="{Binding Error, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" VerticalContentAlignment="Top" BorderThickness="0" Background="Transparent"
+                         Foreground="#991B1B" MaxHeight="110" VerticalScrollBarVisibility="Auto" Padding="0" />
             </DockPanel>
         </Border>
 
+        <!-- Row 3: Permanent 3-Column Repository Workspace -->
         <Grid Grid.Row="3" x:Name="RepositoryWorkspace" Visibility="{Binding HasRepository, Converter={StaticResource BoolVisibility}}">
-            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="ChangesColumn" Width="280" MinWidth="225" />
                 <ColumnDefinition Width="5" />
@@ -158,99 +265,200 @@
                 <ColumnDefinition Width="5" />
                 <ColumnDefinition x:Name="DetailsColumn" Width="*" MinWidth="390" />
             </Grid.ColumnDefinitions>
-            <Border x:Name="OperationBanner" Grid.ColumnSpan="5" Background="#FFF4DA" Padding="12,7" BorderBrush="#E3CA89" BorderThickness="0,0,0,1" Visibility="{Binding HasActiveOperation, Converter={StaticResource BoolVisibility}}">
+
+            <!-- Active Operation Banner (Rebase / Merge / Conflict) -->
+            <Border x:Name="OperationBanner" Grid.ColumnSpan="5" Background="#FFFBEB" Padding="12,7" BorderBrush="#FDE68A" BorderThickness="0,0,0,1"
+                    Visibility="{Binding HasActiveOperation, Converter={StaticResource BoolVisibility}}">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Content="处理冲突…" Click="ResolveConflict_Click" Margin="0,0,7,0" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}" />
-                        <Button x:Name="ContinueOperationButton" Content="{Binding ContinueOperationLabel}" Click="ContinueOperation_Click" IsEnabled="{Binding CanContinueOperation}" Margin="0,0,7,0" />
-                        <Button Content="{Binding AbortOperationLabel}" Click="AbortOperation_Click" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}" />
+                        <Button Content="处理冲突…" Click="ResolveConflict_Click" Padding="10,4" Margin="0,0,7,0" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}" />
+                        <Button x:Name="ContinueOperationButton" Content="{Binding ContinueOperationLabel}" Click="ContinueOperation_Click"
+                                Style="{StaticResource PrimaryButton}" Padding="10,4" IsEnabled="{Binding CanContinueOperation}" Margin="0,0,7,0" />
+                        <Button Content="{Binding AbortOperationLabel}" Click="AbortOperation_Click" Style="{StaticResource DangerButton}"
+                                Padding="10,4" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}" />
                     </StackPanel>
-                    <TextBlock Text="{Binding OperationLabel}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Width="7" Height="7" Fill="#D97706" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding OperationLabel}" Foreground="#92400E" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+                    </StackPanel>
                 </DockPanel>
             </Border>
-            <Grid Grid.Row="1" Grid.Column="0" x:Name="ChangesColumnPane" Background="White">
-                <Grid.RowDefinitions><RowDefinition x:Name="ChangesBodyRow" Height="2.2*" MinHeight="260" /><RowDefinition Height="5" /><RowDefinition x:Name="ExplorerRow" Height="*" MinHeight="100" /></Grid.RowDefinitions>
+
+            <!-- Left Column: Working Changes + Commit Form + Explorer -->
+            <Grid Grid.Row="1" Grid.Column="0" x:Name="ChangesColumnPane" Background="{StaticResource SurfaceBrush}">
+                <Grid.RowDefinitions>
+                    <RowDefinition x:Name="ChangesBodyRow" Height="2.2*" MinHeight="260" />
+                    <RowDefinition Height="5" />
+                    <RowDefinition x:Name="ExplorerRow" Height="*" MinHeight="100" />
+                </Grid.RowDefinitions>
                 <Grid x:Name="ChangesPane">
-                <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" MinHeight="30" /><RowDefinition Height="5" /><RowDefinition x:Name="CommitFormRow" Height="146" MinHeight="120" /></Grid.RowDefinitions>
-                    <Border Background="{StaticResource PanelBrush}" Padding="10,8" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
-                        <StackPanel>
-                        <Grid Margin="0,0,0,6">
-                            <TextBox Text="{Binding FileSearch, UpdateSourceTrigger=PropertyChanged}" Padding="7,4" ToolTip="过滤待提交文件" />
-                            <TextBlock Text="筛选变更文件…" Margin="8,0" Foreground="#87939F" IsHitTestVisible="False" FontSize="11" VerticalAlignment="Center">
-                                <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding FileSearch}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                            </TextBlock>
-                        </Grid>
-                        <DockPanel>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                <Button x:Name="StashesButton" Content="{Binding StashLabel}" Click="Stashes_Click" Padding="5,2" FontSize="10" Margin="3,0,2,0" ToolTip="保存、查看与应用 Stash" />
-                                <Button Content="恢复" Click="Recovery_Click" Padding="5,2" FontSize="10" ToolTip="备份与恢复" />
-                            </StackPanel>
-                            <CheckBox x:Name="SelectAllChangesCheckBox" IsChecked="{Binding AllChangesIncluded, Mode=OneWay}" IsThreeState="True"
-                                      Command="{Binding ToggleAllChangesCommand}"
-                                      FontWeight="SemiBold" VerticalContentAlignment="Center" ToolTip="全选或取消选择本次提交的文件">
-                                <TextBlock Text="{Binding ChangeCount, StringFormat={}{0} 个变更文件}" />
-                            </CheckBox>
-                        </DockPanel>
-                        </StackPanel>
-                    </Border>
-                    <ListBox x:Name="ChangesList" Grid.Row="1" ItemsSource="{Binding WorkingFiles}" SelectedItem="{Binding SelectedWorkingFile, Mode=TwoWay}" AutomationProperties.Name="工作区变更文件" PreviewKeyDown="ChangesList_PreviewKeyDown">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <Grid Height="34" ToolTip="{Binding DisplayPath}" Margin="12,0">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="25" /><ColumnDefinition Width="*" /><ColumnDefinition Width="25" /></Grid.ColumnDefinitions>
-                                    <CheckBox IsChecked="{Binding IsIncluded, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsThreeState="False" VerticalAlignment="Center"
-                                              IsEnabled="{Binding DataContext.CanManageRepositories, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="在本次提交中包含此文件的全部变更" AutomationProperties.Name="{Binding Path}" />
-                                    <TextBlock Grid.Column="1" Text="{Binding Path}" TextTrimming="CharacterEllipsis" />
-                                    <controls:FileStatusIcon Grid.Column="2" Status="{Binding Status}" Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{Binding StatusLabel}" />
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" MinHeight="30" />
+                            <RowDefinition Height="5" />
+                            <RowDefinition x:Name="CommitFormRow" Height="146" MinHeight="120" />
+                        </Grid.RowDefinitions>
+                        <Border Background="{StaticResource PanelBrush}" Padding="10,8" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,7">
+                                    <TextBox Text="{Binding FileSearch, UpdateSourceTrigger=PropertyChanged}" Padding="26,4,8,4" ToolTip="过滤待提交文件" />
+                                    <Path Data="M 5.5,1 A 4.5,4.5 0 1 0 5.5,10 A 4.5,4.5 0 1 0 5.5,1 Z M 8.8,8.8 L 11.5,11.5"
+                                          Stroke="{StaticResource SubtleTextBrush}" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Width="11" Height="11" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="9,0,0,0" IsHitTestVisible="False" />
+                                    <TextBlock Text="筛选变更文件…" Margin="27,0,8,0" Foreground="{StaticResource SubtleTextBrush}" IsHitTestVisible="False" FontSize="11" VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding FileSearch}" Value="">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                 </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                    <TextBlock Grid.Row="1" Text="工作区是干净的" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" IsHitTestVisible="False">
-                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding ChangeCount}" Value="0"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                    </TextBlock>
-                    <GridSplitter x:Name="CommitFormSplitter" Grid.Row="2" Height="5" HorizontalAlignment="Stretch" ResizeBehavior="PreviousAndNext" ResizeDirection="Rows" Cursor="SizeNS" />
-                    <Border Grid.Row="3" x:Name="CommitFormPane" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Background="#FAFBFC" Padding="10,8">
-                        <Grid>
-                            <Grid.RowDefinitions><RowDefinition Height="26" /><RowDefinition Height="*" MinHeight="36" /><RowDefinition Height="28" /></Grid.RowDefinitions>
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <Button x:Name="StashesButton" Content="{Binding StashLabel}" Click="Stashes_Click" Padding="7,2" FontSize="10.5" Margin="3,0,4,0" ToolTip="保存、查看与应用 Stash" />
+                                        <Button Content="恢复" Click="Recovery_Click" Padding="7,2" FontSize="10.5" ToolTip="备份与恢复" />
+                                    </StackPanel>
+                                    <CheckBox x:Name="SelectAllChangesCheckBox" IsChecked="{Binding AllChangesIncluded, Mode=OneWay}" IsThreeState="True"
+                                              Command="{Binding ToggleAllChangesCommand}"
+                                              FontWeight="SemiBold" VerticalContentAlignment="Center" ToolTip="全选或取消选择本次提交的文件">
+                                        <TextBlock Text="{Binding ChangeCount, StringFormat={}{0} 个变更文件}" FontSize="11.5" />
+                                    </CheckBox>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <ListBox x:Name="ChangesList" Grid.Row="1" ItemsSource="{Binding WorkingFiles}" SelectedItem="{Binding SelectedWorkingFile, Mode=TwoWay}"
+                                 AutomationProperties.Name="工作区变更文件" PreviewKeyDown="ChangesList_PreviewKeyDown" Padding="0,3">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Height="32" ToolTip="{Binding DisplayPath}" Margin="10,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="24" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="24" />
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox IsChecked="{Binding IsIncluded, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsThreeState="False" VerticalAlignment="Center"
+                                                  IsEnabled="{Binding DataContext.CanManageRepositories, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                  ToolTip="在本次提交中包含此文件的全部变更" AutomationProperties.Name="{Binding Path}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Path}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                                        <controls:FileStatusIcon Grid.Column="2" Status="{Binding Status}" Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{Binding StatusLabel}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <TextBlock Grid.Row="1" Text="工作区是干净的" Foreground="{StaticResource SubtleTextBrush}" FontSize="11.5" HorizontalAlignment="Center" IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ChangeCount}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+
+                        <GridSplitter x:Name="CommitFormSplitter" Grid.Row="2" Height="5" HorizontalAlignment="Stretch" ResizeBehavior="PreviousAndNext" ResizeDirection="Rows" Cursor="SizeNS" />
+
+                        <Border Grid.Row="3" x:Name="CommitFormPane" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Background="{StaticResource PanelBrush}" Padding="10,8">
                             <Grid>
-                                <TextBox x:Name="CommitSummaryBox" Text="{Binding Summary, UpdateSourceTrigger=PropertyChanged}" Padding="8,3" ToolTip="提交标题（必填）" />
-                                <TextBlock Text="Summary（必填）" Margin="9,0" Foreground="#87939F" IsHitTestVisible="False" VerticalAlignment="Center">
-                                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding Summary}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                                </TextBlock>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="26" />
+                                    <RowDefinition Height="*" MinHeight="36" />
+                                    <RowDefinition Height="28" />
+                                </Grid.RowDefinitions>
+                                <Grid>
+                                    <TextBox x:Name="CommitSummaryBox" Text="{Binding Summary, UpdateSourceTrigger=PropertyChanged}" Padding="8,2" ToolTip="提交标题（必填）" />
+                                    <TextBlock Text="Summary（必填）" Margin="10,0" Foreground="{StaticResource SubtleTextBrush}" FontSize="11" IsHitTestVisible="False" VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Summary}" Value="">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Grid>
+                                <Grid Grid.Row="1" Margin="0,6">
+                                    <TextBox x:Name="CommitDescriptionBox" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
+                                             AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" Padding="8,5" />
+                                    <TextBlock Text="Description（可选）" Margin="10,6" VerticalAlignment="Top" Foreground="{StaticResource SubtleTextBrush}" FontSize="11" IsHitTestVisible="False">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Description}" Value="">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Grid>
+                                <Button Grid.Row="2" x:Name="CommitButton" Content="{Binding CommitButtonLabel}" Command="{Binding CommitCommand}"
+                                        Style="{StaticResource PrimaryButton}" Padding="8,3" ToolTip="提交勾选文件的全部变更 · Ctrl+Enter" />
                             </Grid>
-                            <Grid Grid.Row="1" Margin="0,6">
-                                <TextBox x:Name="CommitDescriptionBox" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" Padding="8,4" />
-                                <TextBlock Text="Description（可选）" Margin="9,5" VerticalAlignment="Top" Foreground="#87939F" IsHitTestVisible="False">
-                                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding Description}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                                </TextBlock>
-                            </Grid>
-                            <Button Grid.Row="2" x:Name="CommitButton" Content="{Binding CommitButtonLabel}" Command="{Binding CommitCommand}" Style="{StaticResource PrimaryButton}" Padding="8,3" ToolTip="提交勾选文件的全部变更 · Ctrl+Enter" />
-                        </Grid>
-                    </Border>
+                        </Border>
+                    </Grid>
                 </Grid>
 
-                </Grid>
                 <GridSplitter x:Name="ExplorerSplitter" Grid.Row="1" Height="5" HorizontalAlignment="Stretch" ResizeBehavior="PreviousAndNext" ResizeDirection="Rows" Cursor="SizeNS" />
+
                 <Grid Grid.Row="2" x:Name="ExplorerPane">
-                    <Grid.RowDefinitions><RowDefinition Height="35" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="34" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,0">
                         <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="全部历史" Command="{Binding ClearHistoryPathCommand}" Padding="6,2" FontSize="10" BorderThickness="0" Background="Transparent" Foreground="{StaticResource BlueBrush}" ToolTip="清除文件或目录筛选" />
-                            <TextBlock Text="资源管理器" FontWeight="SemiBold" FontSize="11" ToolTip="选择文件或目录筛选 History，目录包含所有子目录。" />
+                            <Button DockPanel.Dock="Right" Content="全部历史" Command="{Binding ClearHistoryPathCommand}" Style="{StaticResource SubtleButton}"
+                                    Padding="6,2" FontSize="10.5" Foreground="{StaticResource BlueBrush}" ToolTip="清除文件或目录筛选" />
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="M 0,2.5 L 4.5,2.5 L 6,4 L 13,4 L 13,11.5 L 0,11.5 Z" Fill="#FEF3C7" Stroke="#D97706" StrokeThickness="1"
+                                      Width="12" Height="11" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="资源管理器" FontWeight="SemiBold" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}"
+                                           ToolTip="选择文件或目录筛选 History，目录包含所有子目录。" />
+                            </StackPanel>
                         </DockPanel>
                     </Border>
                     <TreeView x:Name="RepositoryTreeView" Grid.Row="1" ItemsSource="{Binding RepositoryTree}" SelectedItemChanged="RepositoryTree_SelectedItemChanged"
-                              BorderThickness="0" Background="White" Padding="5" ScrollViewer.HorizontalScrollBarVisibility="Auto" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" AutomationProperties.Name="当前仓库资源管理器">
+                              BorderThickness="0" Background="{StaticResource SurfaceBrush}" Padding="4" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" AutomationProperties.Name="当前仓库资源管理器">
                         <TreeView.Resources>
-                            <Style TargetType="TreeViewItem"><Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" /><Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" /><Setter Property="Padding" Value="3,3" /></Style>
+                            <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
+                                <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                                <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+                            </Style>
                         </TreeView.Resources>
                         <TreeView.ItemTemplate>
                             <HierarchicalDataTemplate DataType="{x:Type vm:RepositoryTreeItem}" ItemsSource="{Binding Children}">
                                 <StackPanel Orientation="Horizontal" ToolTip="{Binding RelativePath}">
-                                    <Path Width="13" Height="13" Margin="0,0,7,0" Stretch="Uniform" StrokeThickness="1" VerticalAlignment="Center">
-                                        <Path.Style><Style TargetType="Path"><Setter Property="Data" Value="M 2,0 L 8,0 L 12,4 L 12,14 L 2,14 Z M 8,0 L 8,4 L 12,4" /><Setter Property="Stroke" Value="#667382" /><Style.Triggers><DataTrigger Binding="{Binding IsDirectory}" Value="True"><Setter Property="Data" Value="M 0,3 L 5,3 L 7,5 L 15,5 L 15,14 L 0,14 Z" /><Setter Property="Stroke" Value="#9A7500" /></DataTrigger></Style.Triggers></Style></Path.Style>
+                                    <Path Width="13" Height="13" Margin="0,0,6,0" Stretch="Uniform" StrokeThickness="1.1" VerticalAlignment="Center">
+                                        <Path.Style>
+                                            <Style TargetType="Path">
+                                                <Setter Property="Data" Value="M 2,0.5 L 8,0.5 L 11.5,4 L 11.5,13.5 L 2,13.5 Z M 8,0.5 L 8,4 L 11.5,4" />
+                                                <Setter Property="Fill" Value="#F8FAFC" />
+                                                <Setter Property="Stroke" Value="#64748B" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                                                        <Setter Property="Data" Value="M 0.5,2.5 L 5,2.5 L 6.8,4.5 L 14.5,4.5 L 14.5,13 L 0.5,13 Z" />
+                                                        <Setter Property="Fill" Value="#FEF3C7" />
+                                                        <Setter Property="Stroke" Value="#D97706" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Path.Style>
                                     </Path>
                                     <TextBlock Text="{Binding Name}" FontSize="11.5" />
                                 </StackPanel>
@@ -258,236 +466,444 @@
                         </TreeView.ItemTemplate>
                     </TreeView>
                 </Grid>
-
             </Grid>
+
             <GridSplitter x:Name="ChangesSplitter" Grid.Row="1" Grid.Column="1" Width="5" HorizontalAlignment="Stretch" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" />
-            <Grid Grid.Row="1" Grid.Column="2" x:Name="HistoryPane">
+
+            <!-- Middle Column: Commit History & Branch Graph -->
+            <Grid Grid.Row="1" Grid.Column="2" x:Name="HistoryPane" Background="{StaticResource SurfaceBrush}">
                 <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="30" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="28" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="11,9">
                         <StackPanel>
                             <Grid>
-                                <TextBox x:Name="HistorySearchBox" Text="{Binding HistorySearch, UpdateSourceTrigger=PropertyChanged}" Padding="28,7,10,7" ToolTip="搜索已加载提交的说明、作者、SHA 或分支；Enter 定位下一个匹配项" KeyDown="HistorySearch_KeyDown" />
-                                <TextBlock Text="⌕" FontSize="19" Foreground="{StaticResource MutedBrush}" Margin="9,0,0,1" IsHitTestVisible="False" HorizontalAlignment="Left" />
-                                <TextBlock Text="搜索提交…" Foreground="#87939F" Margin="30,0,0,0" IsHitTestVisible="False" VerticalAlignment="Center">
-                                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding HistorySearch}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                <TextBox x:Name="HistorySearchBox" Text="{Binding HistorySearch, UpdateSourceTrigger=PropertyChanged}" Padding="29,6,10,6"
+                                         ToolTip="搜索已加载提交的说明、作者、SHA 或分支；Enter 定位下一个匹配项" KeyDown="HistorySearch_KeyDown" />
+                                <Path Data="M 5.5,1 A 4.5,4.5 0 1 0 5.5,10 A 4.5,4.5 0 1 0 5.5,1 Z M 8.8,8.8 L 11.5,11.5"
+                                      Stroke="{StaticResource SubtleTextBrush}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Width="12" Height="12" Stretch="Uniform" Margin="10,0,0,0" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                <TextBlock Text="搜索提交说明、作者或 SHA…" Foreground="{StaticResource SubtleTextBrush}" FontSize="11.5" Margin="30,0,10,0" IsHitTestVisible="False" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HistorySearch}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
                                 </TextBlock>
                             </Grid>
-                            <DockPanel Margin="0,10,0,0">
-                                <CheckBox Content="所有分支" IsChecked="{Binding AllBranches}" VerticalContentAlignment="Center" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}" />
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <TextBlock Text="{Binding SearchMatchCount, StringFormat={}{0} 个匹配}" Foreground="{StaticResource BlueBrush}" Margin="0,0,10,0" Visibility="{Binding HasSearch, Converter={StaticResource BoolVisibility}}" />
-                                    <TextBlock Text="{Binding CommitCount, StringFormat={}{0} commits}" Foreground="{StaticResource MutedBrush}" FontSize="11" />
+                            <DockPanel Margin="0,9,0,0">
+                                <CheckBox Content="所有分支" IsChecked="{Binding AllBranches}" FontSize="11.5" VerticalContentAlignment="Center" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <Border Background="{StaticResource BlueSoftBrush}" BorderBrush="{StaticResource BlueSoftBorderBrush}" BorderThickness="1"
+                                            CornerRadius="9" Padding="7,1" Margin="0,0,6,0" Visibility="{Binding HasSearch, Converter={StaticResource BoolVisibility}}">
+                                        <TextBlock Text="{Binding SearchMatchCount, StringFormat={}{0} 个匹配}" Foreground="{StaticResource BlueBrush}" FontSize="10" FontWeight="SemiBold" />
+                                    </Border>
+                                    <Border Background="#EEF2F7" CornerRadius="9" Padding="7,1">
+                                        <TextBlock Text="{Binding CommitCount, StringFormat={}{0} commits}" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="Medium" />
+                                    </Border>
                                 </StackPanel>
                             </DockPanel>
-                            <Border Background="#EAF3FF" CornerRadius="4" Padding="7" Margin="0,10,0,0" Visibility="{Binding HasHistoryPathFilter, Converter={StaticResource BoolVisibility}}">
+                            <Border Background="{StaticResource BlueSoftBrush}" BorderBrush="{StaticResource BlueSoftBorderBrush}" BorderThickness="1"
+                                    CornerRadius="7" Padding="9,6" Margin="0,9,0,0" Visibility="{Binding HasHistoryPathFilter, Converter={StaticResource BoolVisibility}}">
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Right" Content="×" Command="{Binding ClearHistoryPathCommand}" Padding="5,0" Margin="5,0,0,0" BorderThickness="0" Background="Transparent" ToolTip="清除路径筛选" />
+                                    <Button DockPanel.Dock="Right" Content="×" Command="{Binding ClearHistoryPathCommand}" Style="{StaticResource SubtleButton}"
+                                            Padding="6,1" Margin="6,0,0,0" Foreground="{StaticResource BlueBrush}" ToolTip="清除路径筛选" />
                                     <StackPanel>
-                                        <TextBlock Text="{Binding HistoryPathLabel}" TextTrimming="CharacterEllipsis" ToolTip="{Binding HistoryPathLabel}" Foreground="{StaticResource BlueBrush}" />
-                                        <TextBlock Text="{Binding HistoryPathSummary}" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0" />
+                                        <TextBlock Text="{Binding HistoryPathLabel}" TextTrimming="CharacterEllipsis" ToolTip="{Binding HistoryPathLabel}"
+                                                   Foreground="{StaticResource BlueBrush}" FontWeight="SemiBold" FontSize="11.5" />
+                                        <TextBlock Text="{Binding HistoryPathSummary}" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
                         </StackPanel>
                     </Border>
-                    <Border Grid.Row="1" Background="#FAFBFC" BorderBrush="#E8EDF2" BorderThickness="0,0,0,1" Padding="15,0">
+
+                    <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,0">
                         <DockPanel>
-                            <TextBlock Text="提交图 / 提交说明" Foreground="{StaticResource MutedBrush}" FontSize="10.5" />
-                            <TextBlock Text="● HEAD" Foreground="{StaticResource BlueBrush}" FontSize="10" HorizontalAlignment="Right" />
+                            <Border DockPanel.Dock="Right" Background="{StaticResource BlueSoftBrush}" CornerRadius="9" Padding="7,1" VerticalAlignment="Center">
+                                <TextBlock Text="● HEAD" Foreground="{StaticResource BlueBrush}" FontSize="9.5" FontWeight="SemiBold" />
+                            </Border>
+                            <TextBlock Text="提交图 / 提交说明" Foreground="{StaticResource MutedBrush}" FontSize="10.5" FontWeight="Medium" />
                         </DockPanel>
                     </Border>
-                    <ListBox x:Name="CommitList" Grid.Row="2" ItemsSource="{Binding Commits}" SelectedItem="{Binding SelectedCommit, Mode=TwoWay}" SelectionChanged="CommitList_SelectionChanged" PreviewMouseRightButtonUp="CommitList_PreviewMouseRightButtonUp" AutomationProperties.Name="提交历史与分支图" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+
+                    <ListBox x:Name="CommitList" Grid.Row="2" ItemsSource="{Binding Commits}" SelectedItem="{Binding SelectedCommit, Mode=TwoWay}"
+                             SelectionChanged="CommitList_SelectionChanged" PreviewMouseRightButtonUp="CommitList_PreviewMouseRightButtonUp"
+                             AutomationProperties.Name="提交历史与分支图" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch" /></ControlTemplate></Setter.Value></Setter>
-                                <Style.Triggers><DataTrigger Binding="{Binding IsVisible}" Value="False"><Setter Property="IsEnabled" Value="False" /><Setter Property="Focusable" Value="False" /></DataTrigger></Style.Triggers>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsVisible}" Value="False">
+                                        <Setter Property="IsEnabled" Value="False" />
+                                        <Setter Property="Focusable" Value="False" />
+                                    </DataTrigger>
+                                </Style.Triggers>
                             </Style>
                         </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                            <StackPanel>
-                                <Grid x:Name="CommitHeaderRow" Height="{x:Static vm:CommitItem.RowHeight}" MouseLeftButtonUp="CommitHeader_Click" ToolTipService.IsEnabled="{Binding IsVisible}" ToolTipService.InitialShowDelay="400" ToolTipService.ShowDuration="60000">
-                                    <Grid.Style><Style TargetType="Grid"><Setter Property="Background" Value="Transparent" /><Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#F3F6F9" /></Trigger><DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="Background" Value="#DDF0FF" /></DataTrigger></Style.Triggers></Style></Grid.Style>
-                                    <Grid.ToolTip>
-                                        <ToolTip MaxWidth="560" Placement="Right" Opened="CommitToolTip_Opened" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                                            <StackPanel MaxWidth="530">
-                                                <Grid Margin="0,0,0,10"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                                    <TextBlock Text="{Binding AuthorDetails}" FontWeight="SemiBold" MaxWidth="200" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Grid.Column="1" Text="{Binding Timestamp}" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="10,0,0,0" />
-                                                </Grid>
-                                                <TextBlock Text="{Binding Commit.Subject}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding Commit.Body}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="{Binding Commit.Body, Converter={StaticResource StringVisibility}}" />
-                                                <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,10" />
-                                                <TextBlock Text="{Binding Decorations}" Foreground="{StaticResource BlueBrush}" TextWrapping="Wrap" Margin="0,0,0,7" Visibility="{Binding HasDecorations, Converter={StaticResource BoolVisibility}}" />
-                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,7" Visibility="{Binding Details.HasStats, Converter={StaticResource BoolVisibility}}">
-                                                    <TextBlock Text="{Binding Details.StatsSummary}" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,0,12,0" />
-                                                    <TextBlock Text="{Binding Details.Stats.Additions, StringFormat=+{0}}" Foreground="{StaticResource GreenBrush}" FontSize="11" Margin="0,0,10,0" />
-                                                    <TextBlock Text="{Binding Details.Stats.Deletions, StringFormat=−{0}}" Foreground="{StaticResource RedBrush}" FontSize="11" />
+                                <StackPanel>
+                                    <Grid x:Name="CommitHeaderRow" Height="{x:Static vm:CommitItem.RowHeight}" MouseLeftButtonUp="CommitHeader_Click"
+                                          ToolTipService.IsEnabled="{Binding IsVisible}" ToolTipService.InitialShowDelay="400" ToolTipService.ShowDuration="60000">
+                                        <Grid.Style>
+                                            <Style TargetType="Grid">
+                                                <Setter Property="Background" Value="Transparent" />
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Background" Value="{StaticResource HoverBrush}" />
+                                                    </Trigger>
+                                                    <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                        <Setter Property="Background" Value="{StaticResource SelectedBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Grid.Style>
+                                        <Grid.ToolTip>
+                                            <ToolTip MaxWidth="560" Placement="Right" Opened="CommitToolTip_Opened"
+                                                     DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                                <StackPanel MaxWidth="528">
+                                                    <Grid Margin="0,0,0,8">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding AuthorDetails}" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" MaxWidth="200" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Timestamp}" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="10,0,0,0" />
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding Commit.Subject}" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Commit.Body}" Foreground="{StaticResource SecondaryTextBrush}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="{Binding Commit.Body, Converter={StaticResource StringVisibility}}" />
+                                                    <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,10" />
+                                                    <Border Background="{StaticResource BlueSoftBrush}" CornerRadius="5" Padding="7,3" HorizontalAlignment="Left" Margin="0,0,0,8" Visibility="{Binding HasDecorations, Converter={StaticResource BoolVisibility}}">
+                                                        <TextBlock Text="{Binding Decorations}" Foreground="{StaticResource BlueBrush}" FontSize="11" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    </Border>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8" Visibility="{Binding Details.HasStats, Converter={StaticResource BoolVisibility}}">
+                                                        <TextBlock Text="{Binding Details.StatsSummary}" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,0,10,0" />
+                                                        <Border Background="{StaticResource GreenSoftBrush}" CornerRadius="4" Padding="5,1" Margin="0,0,6,0">
+                                                            <TextBlock Text="{Binding Details.Stats.Additions, StringFormat=+{0}}" Foreground="{StaticResource GreenBrush}" FontFamily="{StaticResource MonoFont}" FontSize="10.5" FontWeight="SemiBold" />
+                                                        </Border>
+                                                        <Border Background="{StaticResource RedSoftBrush}" CornerRadius="4" Padding="5,1">
+                                                            <TextBlock Text="{Binding Details.Stats.Deletions, StringFormat=−{0}}" Foreground="{StaticResource RedBrush}" FontFamily="{StaticResource MonoFont}" FontSize="10.5" FontWeight="SemiBold" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Text="正在读取变更统计…" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,7" Visibility="{Binding Details.IsLoadingStats, Converter={StaticResource BoolVisibility}}" />
+                                                    <TextBlock Text="{Binding Details.StatsError}" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Visibility="{Binding Details.StatsError, Converter={StaticResource StringVisibility}}" />
+                                                    <TextBlock Text="{Binding Commit.Id}" FontFamily="{StaticResource MonoFont}" FontSize="10.5" Foreground="{StaticResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding ParentSummary}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" FontSize="10.5" Margin="0,4,0,0" />
                                                 </StackPanel>
-                                                <TextBlock Text="正在读取变更统计…" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,7" Visibility="{Binding Details.IsLoadingStats, Converter={StaticResource BoolVisibility}}" />
-                                                <TextBlock Text="{Binding Details.StatsError}" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Visibility="{Binding Details.StatsError, Converter={StaticResource StringVisibility}}" />
-                                                <TextBlock Text="{Binding Commit.Id}" FontFamily="Cascadia Mono, Consolas" FontSize="11" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding ParentSummary}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" FontSize="10.5" Margin="0,5,0,0" />
-                                            </StackPanel>
-                                        </ToolTip>
-                                    </Grid.ToolTip>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" MinWidth="0" /></Grid.ColumnDefinitions>
-                                    <controls:GraphCell Width="{Binding GraphWidth}" Row="{Binding Graph}" IsNodeVisible="{Binding IsVisible}" />
-                                    <Border Grid.Column="1" Padding="18,0,7,0" ClipToBounds="True" Background="Transparent">
-                                        <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsVisible}" Value="False"><Setter Property="Visibility" Value="Hidden" /></DataTrigger></Style.Triggers></Style></Border.Style>
-                                        <TextBlock x:Name="CommitSummaryText" FontSize="12" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center">
-                                            <Run Text="{Binding Subject, Mode=OneWay}" /><Run Text="{Binding AuthorSuffix, Mode=OneWay}" Foreground="{StaticResource MutedBrush}" />
-                                        </TextBlock>
-                                    </Border>
-                                    <ToggleButton Grid.Column="1" HorizontalAlignment="Left" Width="16" Style="{StaticResource CommitExpander}" IsChecked="{Binding Details.IsExpanded, Mode=TwoWay}" Click="CommitExpand_Click" Visibility="{Binding IsVisible, Converter={StaticResource BoolVisibility}}" ToolTip="展开或收起变更文件" />
-                                </Grid>
-                                <Grid x:Name="CommitFilesGroup">
-                                    <Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding IsVisible}" Value="True" /><Condition Binding="{Binding Details.IsExpanded}" Value="True" /></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible" /></MultiDataTrigger></Style.Triggers></Style></Grid.Style>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" MinWidth="0" /></Grid.ColumnDefinitions>
-                                    <controls:GraphCell Width="{Binding GraphWidth}" Row="{Binding Graph}" IsContinuation="True" IsNodeVisible="False" />
-                                    <StackPanel Grid.Column="1" Margin="16,0,0,3">
-                                        <ItemsControl ItemsSource="{Binding Details.Files}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Button Click="HistoryFile_Click" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Style="{StaticResource HistoryFileButton}" Padding="3,0,9,0" Height="25" ToolTip="{Binding DisplayPath}" AutomationProperties.Name="{Binding Path}">
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="17" /><ColumnDefinition Width="*" MinWidth="0" /><ColumnDefinition Width="21" /></Grid.ColumnDefinitions>
-                                                            <Path Data="M 2,0 L 8,0 L 11,3 L 11,13 L 2,13 Z M 8,0 L 8,3 L 11,3" Width="10" Height="12" Stretch="Uniform" Stroke="#8796A5" StrokeThickness="1" VerticalAlignment="Center" HorizontalAlignment="Left" />
-                                                            <TextBlock Grid.Column="1" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" FontSize="11.5"><Run Text="{Binding Name, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding DirectoryPath, Mode=OneWay}" Foreground="{StaticResource MutedBrush}" /></TextBlock>
-                                                            <controls:FileStatusIcon Grid.Column="2" Status="{Binding Status}" Width="13" Height="13" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{Binding StatusLabel}" />
-                                                        </Grid>
-                                                    </Button>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                        <TextBlock Text="正在读取文件…" Margin="4,3" FontSize="11" Foreground="{StaticResource MutedBrush}" Visibility="{Binding Details.IsLoadingFiles, Converter={StaticResource BoolVisibility}}" />
-                                        <TextBlock Text="{Binding Details.FilesError}" Margin="4,3" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource RedBrush}" Visibility="{Binding Details.FilesError, Converter={StaticResource StringVisibility}}" />
-                                    </StackPanel>
-                                </Grid>
-                            </StackPanel>
+                                            </ToolTip>
+                                        </Grid.ToolTip>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" MinWidth="0" />
+                                        </Grid.ColumnDefinitions>
+                                        <controls:GraphCell Width="{Binding GraphWidth}" Row="{Binding Graph}" IsNodeVisible="{Binding IsVisible}" />
+                                        <Border Grid.Column="1" Padding="18,0,8,0" ClipToBounds="True" Background="Transparent">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsVisible}" Value="False">
+                                                            <Setter Property="Visibility" Value="Hidden" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock x:Name="CommitSummaryText" FontSize="12" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center">
+                                                <Run Text="{Binding Subject, Mode=OneWay}" /><Run Text="{Binding AuthorSuffix, Mode=OneWay}" Foreground="{StaticResource SubtleTextBrush}" />
+                                            </TextBlock>
+                                        </Border>
+                                        <ToggleButton Grid.Column="1" HorizontalAlignment="Left" Width="16" Style="{StaticResource CommitExpander}"
+                                                      IsChecked="{Binding Details.IsExpanded, Mode=TwoWay}" Click="CommitExpand_Click"
+                                                      Visibility="{Binding IsVisible, Converter={StaticResource BoolVisibility}}" ToolTip="展开或收起变更文件" />
+                                    </Grid>
+                                    <Grid x:Name="CommitFilesGroup">
+                                        <Grid.Style>
+                                            <Style TargetType="Grid">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding IsVisible}" Value="True" />
+                                                            <Condition Binding="{Binding Details.IsExpanded}" Value="True" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </MultiDataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Grid.Style>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" MinWidth="0" />
+                                        </Grid.ColumnDefinitions>
+                                        <controls:GraphCell Width="{Binding GraphWidth}" Row="{Binding Graph}" IsContinuation="True" IsNodeVisible="False" />
+                                        <StackPanel Grid.Column="1" Margin="16,1,6,4">
+                                            <ItemsControl ItemsSource="{Binding Details.Files}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Button Click="HistoryFile_Click" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                                                Style="{StaticResource HistoryFileButton}" Height="25" ToolTip="{Binding DisplayPath}" AutomationProperties.Name="{Binding Path}">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="17" />
+                                                                    <ColumnDefinition Width="*" MinWidth="0" />
+                                                                    <ColumnDefinition Width="22" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <Path Data="M 2,0.5 L 8,0.5 L 11,3.5 L 11,13 L 2,13 Z M 8,0.5 L 8,3.5 L 11,3.5" Width="10" Height="12" Stretch="Uniform"
+                                                                      Stroke="#94A3B8" StrokeThickness="1.1" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                                                                <TextBlock Grid.Column="1" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" FontSize="11.5">
+                                                                    <Run Text="{Binding Name, Mode=OneWay}" Foreground="{StaticResource TextBrush}" /><Run Text="  " /><Run Text="{Binding DirectoryPath, Mode=OneWay}" Foreground="{StaticResource SubtleTextBrush}" />
+                                                                </TextBlock>
+                                                                <controls:FileStatusIcon Grid.Column="2" Status="{Binding Status}" Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{Binding StatusLabel}" />
+                                                            </Grid>
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Text="正在读取文件…" Margin="4,3" FontSize="11" Foreground="{StaticResource MutedBrush}" Visibility="{Binding Details.IsLoadingFiles, Converter={StaticResource BoolVisibility}}" />
+                                            <TextBlock Text="{Binding Details.FilesError}" Margin="4,3" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource RedBrush}" Visibility="{Binding Details.FilesError, Converter={StaticResource StringVisibility}}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <TextBlock Grid.Row="2" Text="还没有提交记录" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
-                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding CommitCount}" Value="0"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+
+                    <TextBlock Grid.Row="2" Text="还没有提交记录" Foreground="{StaticResource SubtleTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding CommitCount}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
                     </TextBlock>
-                    <Border Grid.Row="3" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="12,8" Visibility="{Binding CanLoadMore, Converter={StaticResource BoolVisibility}}">
+
+                    <Border Grid.Row="3" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="12,8"
+                            Visibility="{Binding CanLoadMore, Converter={StaticResource BoolVisibility}}">
                         <Button Content="加载更多提交" Command="{Binding LoadMoreCommand}" Padding="10,5" />
                     </Border>
                 </Grid>
-
-
             </Grid>
+
             <GridSplitter x:Name="HistorySplitter" Grid.Row="1" Grid.Column="3" Width="5" HorizontalAlignment="Stretch" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Cursor="SizeWE" />
-            <Grid Grid.Row="1" Grid.Column="4" x:Name="DetailsPane">
-                <Grid.RowDefinitions><RowDefinition x:Name="MetadataRow" Height="190" MinHeight="95" /><RowDefinition Height="5" /><RowDefinition Height="*" MinHeight="220" /></Grid.RowDefinitions>
-                <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="15,10">
+
+            <!-- Right Column: Commit Details + Shared Split Diff -->
+            <Grid Grid.Row="1" Grid.Column="4" x:Name="DetailsPane" Background="{StaticResource SurfaceBrush}">
+                <Grid.RowDefinitions>
+                    <RowDefinition x:Name="MetadataRow" Height="190" MinHeight="95" />
+                    <RowDefinition Height="5" />
+                    <RowDefinition Height="*" MinHeight="220" />
+                </Grid.RowDefinitions>
+
+                <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="16,11">
                     <ScrollViewer x:Name="CommitDetailsScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel>
-                            <WrapPanel x:Name="CommitIdentityRow" Margin="0,0,0,6" Visibility="{Binding HasCommit, Converter={StaticResource BoolVisibility}}">
-                                <TextBlock x:Name="CommitAuthorText" Text="{Binding DetailAuthor}" FontWeight="SemiBold" FontSize="11.5" Margin="0,0,12,0" />
-                                <TextBlock x:Name="CommitDateText" Text="{Binding DetailDate}" Foreground="{StaticResource MutedBrush}" FontSize="10.5" />
+                            <WrapPanel x:Name="CommitIdentityRow" Margin="0,0,0,5" Visibility="{Binding HasCommit, Converter={StaticResource BoolVisibility}}">
+                                <TextBlock x:Name="CommitAuthorText" Text="{Binding DetailAuthor}" FontWeight="SemiBold" FontSize="11.5" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,0,10,0" />
+                                <TextBlock x:Name="CommitDateText" Text="{Binding DetailDate}" Foreground="{StaticResource SubtleTextBrush}" FontSize="10.5" />
                             </WrapPanel>
-                            <TextBlock x:Name="CommitSubjectText" Text="{Binding DetailSubject}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" />
+                            <TextBlock x:Name="CommitSubjectText" Text="{Binding DetailSubject}" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,7" />
                             <DockPanel Margin="0,0,0,8" Visibility="{Binding HasCommit, Converter={StaticResource BoolVisibility}}">
-                                <Button x:Name="CopyShaButton" DockPanel.Dock="Left" Click="CopySha_Click" Padding="6,2" Background="#F6F8FA" ToolTip="{Binding DetailSha}" Margin="0,0,10,0">
-                                    <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding DetailShortSha}" FontFamily="Cascadia Mono, Consolas" FontSize="10.5" /><TextBlock Text="  ⧉" Foreground="{StaticResource MutedBrush}" /></StackPanel>
+                                <Button x:Name="CopyShaButton" DockPanel.Dock="Left" Click="CopySha_Click" Padding="7,2" Background="{StaticResource PanelBrush}"
+                                        BorderBrush="{StaticResource BorderBrush}" ToolTip="{Binding DetailSha}" Margin="0,0,10,0">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding DetailShortSha}" FontFamily="{StaticResource MonoFont}" FontSize="10.5" Foreground="{StaticResource SecondaryTextBrush}" />
+                                        <Path Data="M 3,0.5 L 9.5,0.5 L 9.5,7.5 M 0.5,3 L 7,3 L 7,10.5 L 0.5,10.5 Z" Stroke="{StaticResource MutedBrush}"
+                                              StrokeThickness="1.1" Width="10" Height="10" Stretch="Uniform" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
                                 </Button>
-                                <TextBlock Text="{Binding ParentDescription}" Foreground="#87939F" FontSize="10.5" TextTrimming="CharacterEllipsis" ToolTip="{Binding ParentDescription}" />
+                                <TextBlock Text="{Binding ParentDescription}" Foreground="{StaticResource MutedBrush}" FontSize="10.5" TextTrimming="CharacterEllipsis" ToolTip="{Binding ParentDescription}" />
                             </DockPanel>
-                            <TextBox x:Name="CommitBodyText" Text="{Binding DetailBody, Mode=OneWay}" IsReadOnly="True" IsTabStop="False" TextWrapping="Wrap" BorderThickness="0" Background="Transparent" Padding="0" AcceptsReturn="True" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled" Foreground="{StaticResource MutedBrush}" Visibility="{Binding DetailBody, Converter={StaticResource StringVisibility}}" />
+                            <TextBox x:Name="CommitBodyText" Text="{Binding DetailBody, Mode=OneWay}" IsReadOnly="True" IsTabStop="False" TextWrapping="Wrap"
+                                     BorderThickness="0" Background="Transparent" Padding="0" AcceptsReturn="True" VerticalContentAlignment="Top"
+                                     VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled" Foreground="{StaticResource MutedBrush}"
+                                     Visibility="{Binding DetailBody, Converter={StaticResource StringVisibility}}" />
                         </StackPanel>
                     </ScrollViewer>
                 </Border>
 
                 <GridSplitter x:Name="MetadataSplitter" Grid.Row="1" Height="5" HorizontalAlignment="Stretch" ResizeBehavior="PreviousAndNext" ResizeDirection="Rows" Cursor="SizeNS" />
-                    <Grid Grid.Row="2" x:Name="DiffPane">
-                        <Grid.RowDefinitions><RowDefinition Height="43" /><RowDefinition Height="30" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                        <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="13,0">
-                            <DockPanel>
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="10,0,0,0">
-                                    <TextBlock Text="{Binding Additions, StringFormat=+{0}}" Foreground="{StaticResource GreenBrush}" FontFamily="Consolas" FontSize="11" Margin="0,0,10,0" />
-                                    <TextBlock Text="{Binding Deletions, StringFormat=−{0}}" Foreground="{StaticResource RedBrush}" FontFamily="Consolas" FontSize="11" />
-                                </StackPanel>
-                                <TextBlock Text="{Binding FileTitle}" FontFamily="Cascadia Mono, Consolas" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip="{Binding FileTitle}" />
-                            </DockPanel>
+
+                <Grid Grid.Row="2" x:Name="DiffPane">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="40" />
+                        <RowDefinition Height="30" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="14,0">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Center">
+                                <Border Background="{StaticResource GreenSoftBrush}" CornerRadius="5" Padding="6,2" Margin="0,0,6,0">
+                                    <TextBlock Text="{Binding Additions, StringFormat=+{0}}" Foreground="{StaticResource GreenBrush}" FontFamily="{StaticResource MonoFont}" FontSize="10.5" FontWeight="SemiBold" />
+                                </Border>
+                                <Border Background="{StaticResource RedSoftBrush}" CornerRadius="5" Padding="6,2">
+                                    <TextBlock Text="{Binding Deletions, StringFormat=−{0}}" Foreground="{StaticResource RedBrush}" FontFamily="{StaticResource MonoFont}" FontSize="10.5" FontWeight="SemiBold" />
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="{Binding FileTitle}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" FontWeight="Medium"
+                                       Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FileTitle}" />
+                        </DockPanel>
+                    </Border>
+                    <Border Grid.Row="1" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Background="{StaticResource SurfaceBrush}" Padding="12,0">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="解决冲突…" Click="ResolveConflict_Click" Padding="8,2" FontSize="11"
+                                        Visibility="{Binding CanResolveSelectedFile, Converter={StaticResource BoolVisibility}}" />
+                                <Button Click="CopyDiff_Click" Style="{StaticResource SubtleButton}" Width="26" Height="24" Padding="0" Margin="4,0,0,0" ToolTip="复制完整 Diff" AutomationProperties.Name="复制完整 Diff">
+                                    <Path Data="M 3,0.5 L 9.5,0.5 L 9.5,7.5 M 0.5,3 L 7,3 L 7,10.5 L 0.5,10.5 Z" Stroke="{StaticResource MutedBrush}"
+                                          StrokeThickness="1.2" Width="11" Height="11" Stretch="Uniform" />
+                                </Button>
+                            </StackPanel>
+                            <CheckBox DockPanel.Dock="Left" Content="查看已暂存" IsChecked="{Binding ShowStagedDiff}" FontSize="10.5" VerticalAlignment="Center" Margin="0,0,12,0"
+                                      Visibility="{Binding CanChooseDiffSource, Converter={StaticResource BoolVisibility}}" />
+                            <Border Background="{StaticResource HoverBrush}" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding DiffSourceLabel}" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="Medium" />
+                            </Border>
+                        </DockPanel>
+                    </Border>
+                    <ScrollViewer x:Name="DiffScrollViewer" Grid.Row="2" CanContentScroll="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Background="{StaticResource SurfaceBrush}">
+                        <controls:DiffView x:Name="FileDiffView" Document="{Binding Diff}" IsSplit="True" AutomationProperties.Name="文件差异" />
+                    </ScrollViewer>
+                    <Border Grid.Row="2" Background="#E6FFFFFF" Visibility="{Binding IsLoadingDiff, Converter={StaticResource BoolVisibility}}" IsHitTestVisible="False">
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8"
+                                Padding="14,7" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,28,0,0">
+                            <TextBlock Text="正在读取 Diff…" Foreground="{StaticResource MutedBrush}" FontSize="11.5" />
                         </Border>
-                        <Border Grid.Row="1" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Background="#FAFBFC" Padding="10,0">
-                            <DockPanel>
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <Button Content="解决冲突…" Click="ResolveConflict_Click" Padding="7,2" Visibility="{Binding CanResolveSelectedFile, Converter={StaticResource BoolVisibility}}" />
-                                    <Button Click="CopyDiff_Click" Content="⧉" Padding="6,1" BorderThickness="0" Background="Transparent" Margin="5,0,0,0" ToolTip="复制完整 Diff" />
-                                </StackPanel>
-                                <CheckBox DockPanel.Dock="Left" Content="查看已暂存" IsChecked="{Binding ShowStagedDiff}" FontSize="10" VerticalAlignment="Center" Margin="0,0,12,0" Visibility="{Binding CanChooseDiffSource, Converter={StaticResource BoolVisibility}}" />
-                                <TextBlock Text="{Binding DiffSourceLabel}" Foreground="#87939F" FontSize="10" />
-                            </DockPanel>
-                        </Border>
-                        <ScrollViewer x:Name="DiffScrollViewer" Grid.Row="2" CanContentScroll="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Background="White">
-                            <controls:DiffView x:Name="FileDiffView" Document="{Binding Diff}" IsSplit="True" AutomationProperties.Name="文件差异" />
-                        </ScrollViewer>
-                        <Border Grid.Row="2" Background="#F3FFFFFF" Visibility="{Binding IsLoadingDiff, Converter={StaticResource BoolVisibility}}" IsHitTestVisible="False">
-                            <TextBlock Text="正在读取 Diff…" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,30,0,0" />
-                        </Border>
-                    </Grid>
+                    </Border>
+                </Grid>
             </Grid>
         </Grid>
 
+        <!-- Subtle Indeterminate Top Busy Bar -->
         <Grid Grid.Row="3" Visibility="{Binding HasRepository, Converter={StaticResource BoolVisibility}}" IsHitTestVisible="False" VerticalAlignment="Top">
-            <ProgressBar Height="2" IsIndeterminate="True" Foreground="#3D8BEB" Background="Transparent" BorderThickness="0" Visibility="{Binding IsBusy, Converter={StaticResource BoolVisibility}}" />
+            <ProgressBar Height="2" IsIndeterminate="True" Foreground="{StaticResource BlueBrush}" Background="Transparent" BorderThickness="0"
+                         Visibility="{Binding IsBusy, Converter={StaticResource BoolVisibility}}" />
         </Grid>
 
-        <Grid Grid.Row="3" Background="#FAFBFC" x:Name="WelcomePane">
-            <Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Visible" /><Style.Triggers><DataTrigger Binding="{Binding HasRepository}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Grid.Style>
-            <StackPanel Width="470" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,-25,0,0">
-                <Border Width="68" Height="68" Background="#E9F1FC" CornerRadius="19" HorizontalAlignment="Left" Margin="0,0,0,25">
-                    <Path Data="M 8,4 L 8,31 M 8,20 C 8,13 29,23 29,5 M 5,1 L 11,1 L 11,7 L 5,7 Z M 26,1 L 32,1 L 32,7 L 26,7 Z M 5,29 L 11,29 L 11,35 L 5,35 Z" Stroke="#3D8BEB" StrokeThickness="2" Width="35" Height="37" Stretch="Uniform" />
-                </Border>
-                <TextBlock Text="每一次提交，都清晰可见。" FontSize="29" FontWeight="SemiBold" Margin="0,0,0,12" />
-                <TextBlock Text="用分支图探索历史，查看差异，管理你的本地 Git 仓库。" Foreground="{StaticResource MutedBrush}" FontSize="13" TextWrapping="Wrap" LineHeight="23" Margin="0,0,0,26" />
-                <StackPanel Orientation="Horizontal">
-                    <Button Content="打开本地仓库" Click="OpenRepository_Click" Style="{StaticResource PrimaryButton}" Padding="20,10" Margin="0,0,10,0" />
-                    <Button Content="克隆仓库…" Click="CloneRepository_Click" Padding="20,10" />
-                </StackPanel>
-                <TextBlock Text="也可以把仓库文件夹拖到窗口中  ·  Ctrl+O" Foreground="#87939F" FontSize="11" Margin="0,17,0,0" />
-                <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Margin="0,30,0,0" Padding="0,17,0,0">
-                    <StackPanel>
-                        <DockPanel Margin="0,0,0,8">
-                            <Button DockPanel.Dock="Right" Content="管理列表…" Click="ManageRepositories_Click" BorderThickness="0" Background="Transparent" Padding="0,3" FontSize="11" Foreground="{StaticResource BlueBrush}" />
-                            <TextBlock Text="仓库列表" Foreground="{StaticResource MutedBrush}" FontSize="11" />
-                        </DockPanel>
-                        <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
-                            <ItemsControl ItemsSource="{Binding Repositories}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Button Click="RecentRepository_Click" HorizontalContentAlignment="Stretch" BorderThickness="0" Background="Transparent" Padding="0,6" ToolTip="{Binding Path}">
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Name}" Foreground="{StaticResource BlueBrush}" />
-                                                <TextBlock Text="{Binding Path}" Foreground="{StaticResource MutedBrush}" FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
-                                            </StackPanel>
-                                        </Button>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
+        <!-- Welcome Screen: Elevated Studio Hero Card -->
+        <Grid Grid.Row="3" Background="{StaticResource CanvasBrush}" x:Name="WelcomePane">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Setter Property="Visibility" Value="Visible" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasRepository}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
+            <Border Width="510" VerticalAlignment="Center" HorizontalAlignment="Center" Background="{StaticResource SurfaceBrush}"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="16" Padding="34,30">
+                <Border.Effect>
+                    <DropShadowEffect Color="#0F172A" BlurRadius="28" ShadowDepth="8" Direction="270" Opacity="0.06" />
+                </Border.Effect>
+                <StackPanel>
+                    <Border Width="58" Height="58" CornerRadius="15" HorizontalAlignment="Left" Margin="0,0,0,22">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#2563EB" Offset="0" />
+                                <GradientStop Color="#0969DA" Offset="1" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Path Data="M 8,4 L 8,31 M 8,20 C 8,13 29,23 29,5 M 5,1 L 11,1 L 11,7 L 5,7 Z M 26,1 L 32,1 L 32,7 L 26,7 Z M 5,29 L 11,29 L 11,35 L 5,35 Z"
+                              Stroke="White" StrokeThickness="2.2" Width="30" Height="32" Stretch="Uniform" />
+                    </Border>
+                    <TextBlock Text="每一次提交，都清晰可见。" FontSize="26" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,0,0,10" />
+                    <TextBlock Text="用分支图探索历史，查看差异，管理你的本地 Git 仓库。" Foreground="{StaticResource MutedBrush}" FontSize="13" TextWrapping="Wrap" LineHeight="22" Margin="0,0,0,24" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="打开本地仓库" Click="OpenRepository_Click" Style="{StaticResource PrimaryButton}" Padding="18,9" Margin="0,0,10,0" />
+                        <Button Content="克隆仓库…" Click="CloneRepository_Click" Padding="18,9" />
                     </StackPanel>
-                </Border>
-            </StackPanel>
+                    <TextBlock Text="也可以把仓库文件夹拖到窗口中  ·  Ctrl+O" Foreground="{StaticResource SubtleTextBrush}" FontSize="11" Margin="0,15,0,0" />
+                    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Margin="0,24,0,0" Padding="0,16,0,0">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Content="管理列表…" Click="ManageRepositories_Click" Style="{StaticResource SubtleButton}"
+                                        Padding="6,2" FontSize="11" Foreground="{StaticResource BlueBrush}" />
+                                <TextBlock Text="已保存的仓库" Foreground="{StaticResource MutedBrush}" FontWeight="SemiBold" FontSize="11" />
+                            </DockPanel>
+                            <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding Repositories}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Click="RecentRepository_Click" Style="{StaticResource SubtleButton}" HorizontalContentAlignment="Stretch" Padding="10,7" Margin="0,1" ToolTip="{Binding Path}">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Name}" Foreground="{StaticResource BlueBrush}" FontWeight="SemiBold" FontSize="12" />
+                                                    <TextBlock Text="{Binding Path}" Foreground="{StaticResource MutedBrush}" FontSize="10.5" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
         </Grid>
 
+        <!-- Right Drawer: Git Assistant -->
         <GridSplitter x:Name="AssistantSplitter" Grid.Row="3" Grid.Column="1" Width="5" HorizontalAlignment="Stretch" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Visibility="Collapsed" />
         <controls:AssistantPane x:Name="AssistantPanel" Grid.Row="3" Grid.Column="2" Visibility="Collapsed" />
 
-        <Border Grid.Row="4" Grid.ColumnSpan="3" Background="#F6F8FA" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="12,0">
+        <!-- Row 4: Sleek Status Bar -->
+        <Border Grid.Row="4" Grid.ColumnSpan="3" Background="#EEF2F7" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="12,0">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button Content="取消" Command="{Binding CancelCommand}" Padding="7,1" Margin="0,0,10,0" BorderThickness="0" Background="Transparent" FontSize="10.5" Visibility="{Binding IsBusy, Converter={StaticResource BoolVisibility}}" />
-                    <TextBlock Text="GitManager" Foreground="#87939F" FontSize="10" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="取消" Command="{Binding CancelCommand}" Style="{StaticResource SubtleButton}" Padding="7,1" Margin="0,0,8,0"
+                            FontSize="10.5" Foreground="{StaticResource RedBrush}" Visibility="{Binding IsBusy, Converter={StaticResource BoolVisibility}}" />
+                    <TextBlock Text="GitManager" Foreground="{StaticResource SubtleTextBrush}" FontSize="10" FontWeight="Medium" />
                 </StackPanel>
-                <TextBlock Text="{Binding BusyMessage}" Foreground="{StaticResource BlueBrush}" FontSize="10.5" Visibility="{Binding IsBusy, Converter={StaticResource BoolVisibility}}" />
-                <TextBlock Text="{Binding Notice}" Foreground="{StaticResource MutedBrush}" FontSize="10.5" TextTrimming="CharacterEllipsis">
-                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Visible" /><Style.Triggers><DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                </TextBlock>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="6" Height="6" Margin="0,0,7,0" VerticalAlignment="Center">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{StaticResource SubtleTextBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasRepository}" Value="True">
+                                        <Setter Property="Fill" Value="#10B981" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                                        <Setter Property="Fill" Value="{StaticResource BlueBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock Text="{Binding BusyMessage}" Foreground="{StaticResource BlueBrush}" FontSize="10.5" FontWeight="Medium"
+                               Visibility="{Binding IsBusy, Converter={StaticResource BoolVisibility}}" />
+                    <TextBlock Text="{Binding Notice}" Foreground="{StaticResource MutedBrush}" FontSize="10.5" TextTrimming="CharacterEllipsis">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
             </DockPanel>
         </Border>
     </Grid>

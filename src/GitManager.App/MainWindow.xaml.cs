@@ -55,10 +55,19 @@ public partial class MainWindow : Window
         var dialog = new CloneWindow(this);
         if (dialog.ShowDialog() == true) await ViewModel.CloneAsync(dialog.RepositoryUrl, dialog.Destination);
     }
+    private ContextMenu CreateDarkContextMenu(double minWidth, double maxHeight)
+    {
+        var menu = new ContextMenu { MinWidth = minWidth, MaxHeight = maxHeight, Style = (Style)FindResource("DarkContextMenu") };
+        var darkSeparator = FindResource("DarkSeparator");
+        menu.Resources[typeof(MenuItem)] = FindResource("DarkMenuItem");
+        menu.Resources[typeof(Separator)] = darkSeparator;
+        menu.Resources[MenuItem.SeparatorStyleKey] = darkSeparator;
+        return menu;
+    }
     private void RepositorySelector_Click(object sender, RoutedEventArgs e)
     {
         var button = (Button)sender;
-        var menu = new ContextMenu { MinWidth = 330, MaxHeight = 560 };
+        var menu = CreateDarkContextMenu(330, 560);
         var open = new MenuItem { Header = "添加本地仓库…", InputGestureText = "Ctrl+O" };
         open.Click += OpenRepository_Click;
         menu.Items.Add(open);
@@ -102,7 +111,7 @@ public partial class MainWindow : Window
     private void BranchSelector_Click(object sender, RoutedEventArgs e)
     {
         var button = (Button)sender;
-        var menu = new ContextMenu { MinWidth = 270, MaxHeight = 500 };
+        var menu = CreateDarkContextMenu(270, 500);
         var create = new MenuItem { Header = "+  新建分支…", IsEnabled = ViewModel.CanStartOperation };
         create.Click += NewBranch_Click;
         menu.Items.Add(create);

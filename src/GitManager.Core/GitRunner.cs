@@ -26,6 +26,8 @@ public sealed class GitRunner
         start.Environment["GIT_TERMINAL_PROMPT"] = "0";
         start.Environment["GCM_INTERACTIVE"] = "auto";
         start.Environment["GIT_PAGER"] = "cat";
+        start.Environment["GIT_EDITOR"] = "true";
+        start.Environment["GIT_SEQUENCE_EDITOR"] = "true";
         start.Environment["GIT_OPTIONAL_LOCKS"] = "0";
         using var process = new Process { StartInfo = start };
         try { process.Start(); }

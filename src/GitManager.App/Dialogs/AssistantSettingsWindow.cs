@@ -28,37 +28,81 @@ public sealed class AssistantSettingsWindow : Window
     public AssistantSettingsWindow(Window owner, AssistantViewModel viewModel)
     {
         _viewModel = viewModel;
-        Owner = owner; Title = "助手设置"; Width = 600; Height = 620;
-        MinWidth = 480; MinHeight = 490; WindowStartupLocation = WindowStartupLocation.CenterOwner; ShowInTaskbar = false;
-        var panel = new StackPanel { Margin = new Thickness(18) };
+        Owner = owner; Title = "助手设置"; Width = 620; Height = 640;
+        Style = (Style)FindResource("AppWindowStyle");
+        MinWidth = 490; MinHeight = 500; WindowStartupLocation = WindowStartupLocation.CenterOwner; ShowInTaskbar = false;
+
+        var panel = new StackPanel { Margin = new Thickness(18, 16, 18, 18) };
         panel.Children.Add(Note("支持 OpenAI 兼容的 Chat Completions 接口。Ollama、LM Studio 等本机服务请使用其兼容接口地址。"));
-        _url = AddField(panel, "API 基础地址（例如 https://服务地址/v1）", viewModel.Options.BaseUrl, "AssistantBaseUrl");
-        _model = AddField(panel, "模型名称（需支持工具调用）", viewModel.Options.Model, "AssistantModel");
-        panel.Children.Add(new TextBlock { Text = "API Key", Margin = new Thickness(0, 10, 0, 5) });
-        _key = new PasswordBox { Name = "AssistantApiKey", Padding = new Thickness(7), MinHeight = 30 };
-        panel.Children.Add(_key);
-        panel.Children.Add(Note("密钥存放在 Windows 凭据管理器，按服务地址分别保存。留空保留该地址已保存的密钥；本机服务可不填。"));
-        _deleteKey = new CheckBox { Content = "清除该服务已保存的密钥", Margin = new Thickness(0, 5, 0, 8) };
-        _includeDiff = new CheckBox { Name = "AssistantIncludeDiff", Content = "允许共享仓库内容（Diff、源码及搜索片段）", IsChecked = viewModel.Options.IncludeDiff, Margin = new Thickness(0, 7, 0, 7) };
-        _includeProject = new CheckBox { Name = "AssistantIncludeProject", Content = "启用项目概况、文件浏览、源码阅读与代码搜索", IsChecked = viewModel.Options.IncludeRepositoryContent, Margin = new Thickness(0, 0, 0, 7) };
-        _excludedPaths = new TextBox { Name = "AssistantExcludedPaths", Text = viewModel.Options.ExcludedPaths, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
-            Height = 56, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxLength = 8000 };
-        _streaming = new CheckBox { Content = "流式显示回答（服务不支持时可关闭）", IsChecked = viewModel.Options.UseStreaming, Margin = new Thickness(0, 0, 0, 10) };
-        panel.Children.Add(_deleteKey); panel.Children.Add(_includeDiff); panel.Children.Add(_includeProject);
-        panel.Children.Add(Note("读取的内容会发给所选模型服务；启用 MCP 时也受这些设置约束。默认排除常见密钥、链接、依赖与构建目录。"));
-        panel.Children.Add(Note("额外排除路径：每行一个仓库相对路径、目录或 * 通配模式，例如 private、*.local.json。对 Diff、项目阅读和 MCP 同时生效。"));
-        panel.Children.Add(_excludedPaths); panel.Children.Add(_streaming);
-        _maxOutputTokens = AddField(panel, "最大输出 Token 数（256–8000）", Math.Clamp(viewModel.Options.MaxOutputTokens, 256, 8000).ToString(), "AssistantMaxOutputTokens");
-        var mcpPanel = new StackPanel { Margin = new Thickness(18) };
-        _mcp = new CheckBox { Name = "AssistantEnableMcp", Content = "启用本机 MCP，开放当前选中的仓库", IsChecked = viewModel.Options.EnableMcp, Margin = new Thickness(0, 0, 0, 8) };
-        mcpPanel.Children.Add(_mcp);
-        mcpPanel.Children.Add(Note("外部客户端使用下方配置连接。GitManager 需保持运行。切换仓库或分支后，客户端应重新读取当前仓库。写操作仍需在 GitManager 界面查看预览并执行。"));
-        var config = new TextBox { Name = "McpConfigurationText", Text = viewModel.McpConfiguration, IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
-            MaxHeight = 105, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 7, 0, 5), FontFamily = new FontFamily("Consolas"), FontSize = 11 };
-        mcpPanel.Children.Add(config);
-        var copy = new Button { Content = "复制 MCP 配置", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(0, 0, 0, 12) };
+
+        var connectionCard = SectionCard("模型连接");
+        var connectionBody = (StackPanel)connectionCard.Child;
+        _url = AddField(connectionBody, "API 基础地址（例如 https://服务地址/v1）", viewModel.Options.BaseUrl, "AssistantBaseUrl");
+        _model = AddField(connectionBody, "模型名称（需支持工具调用）", viewModel.Options.Model, "AssistantModel");
+        connectionBody.Children.Add(FieldLabel("API Key"));
+        _key = new PasswordBox { Name = "AssistantApiKey", Padding = new Thickness(9, 6, 9, 6), MinHeight = 32 };
+        connectionBody.Children.Add(_key);
+        connectionBody.Children.Add(Note("密钥存放在 Windows 凭据管理器，按服务地址分别保存。留空保留该地址已保存的密钥；本机服务可不填。"));
+        _deleteKey = new CheckBox { Content = "清除该服务已保存的密钥", Margin = new Thickness(0, 6, 0, 2) };
+        connectionBody.Children.Add(_deleteKey);
+        panel.Children.Add(connectionCard);
+
+        var privacyCard = SectionCard("上下文与隐私边界");
+        var privacyBody = (StackPanel)privacyCard.Child;
+        _includeDiff = new CheckBox { Name = "AssistantIncludeDiff", Content = "允许共享仓库内容（Diff、源码及搜索片段）", IsChecked = viewModel.Options.IncludeDiff, Margin = new Thickness(0, 2, 0, 8) };
+        _includeProject = new CheckBox { Name = "AssistantIncludeProject", Content = "启用项目概况、文件浏览、源码阅读与代码搜索", IsChecked = viewModel.Options.IncludeRepositoryContent, Margin = new Thickness(0, 0, 0, 6) };
+        _excludedPaths = new TextBox
+        {
+            Name = "AssistantExcludedPaths",
+            Text = viewModel.Options.ExcludedPaths,
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalContentAlignment = VerticalAlignment.Top,
+            Padding = new Thickness(9, 7, 9, 7),
+            Height = 62,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            MaxLength = 8000,
+            Margin = new Thickness(0, 4, 0, 2)
+        };
+        privacyBody.Children.Add(_includeDiff);
+        privacyBody.Children.Add(_includeProject);
+        privacyBody.Children.Add(Note("读取的内容会发给所选模型服务；启用 MCP 时也受这些设置约束。默认排除常见密钥、链接、依赖与构建目录。"));
+        privacyBody.Children.Add(Note("额外排除路径：每行一个仓库相对路径、目录或 * 通配模式，例如 private、*.local.json。对 Diff、项目阅读和 MCP 同时生效。"));
+        privacyBody.Children.Add(_excludedPaths);
+        panel.Children.Add(privacyCard);
+
+        var outputCard = SectionCard("响应与输出");
+        var outputBody = (StackPanel)outputCard.Child;
+        _streaming = new CheckBox { Content = "流式显示回答（服务不支持时可关闭）", IsChecked = viewModel.Options.UseStreaming, Margin = new Thickness(0, 2, 0, 4) };
+        outputBody.Children.Add(_streaming);
+        _maxOutputTokens = AddField(outputBody, "最大输出 Token 数（256–8000）", Math.Clamp(viewModel.Options.MaxOutputTokens, 256, 8000).ToString(), "AssistantMaxOutputTokens");
+        panel.Children.Add(outputCard);
+
+        var mcpPanel = new StackPanel { Margin = new Thickness(18, 16, 18, 18) };
+        var mcpCard = SectionCard("本机 MCP 服务");
+        var mcpBody = (StackPanel)mcpCard.Child;
+        _mcp = new CheckBox { Name = "AssistantEnableMcp", Content = "启用本机 MCP，开放当前选中的仓库", IsChecked = viewModel.Options.EnableMcp, Margin = new Thickness(0, 2, 0, 8) };
+        mcpBody.Children.Add(_mcp);
+        mcpBody.Children.Add(Note("外部客户端使用下方配置连接。GitManager 需保持运行。切换仓库或分支后，客户端应重新读取当前仓库。写操作仍需在 GitManager 界面查看预览并执行。"));
+        var config = new TextBox
+        {
+            Name = "McpConfigurationText",
+            Text = viewModel.McpConfiguration,
+            IsReadOnly = true,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalContentAlignment = VerticalAlignment.Top,
+            Padding = new Thickness(10, 8, 10, 8),
+            MaxHeight = 115,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Margin = new Thickness(0, 8, 0, 10),
+            FontFamily = new FontFamily("Cascadia Mono, Consolas"),
+            FontSize = 11
+        };
+        mcpBody.Children.Add(config);
+        var copy = new Button { Content = "复制 MCP 配置", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 5, 12, 5) };
         copy.Click += (_, _) => Clipboard.SetText(config.Text);
-        mcpPanel.Children.Add(copy);
+        mcpBody.Children.Add(copy);
+        mcpPanel.Children.Add(mcpCard);
 
         var accountPane = new CloudAccountPane(viewModel, _closed.Token);
         accountPane.PreferencesApplied += ApplyCloudPreferences;
@@ -71,25 +115,33 @@ public sealed class AssistantSettingsWindow : Window
             ("McpSettingsTab", "MCP 设置", mcpPage)
         };
 
-        _status = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.SteelBlue, Margin = new Thickness(0, 0, 8, 0) };
+        _status = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = (Brush)FindResource("BlueBrush"), FontSize = 11.5, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var test = new Button { Name = "TestAssistantConnectionButton", Content = "测试连接", Margin = new Thickness(0, 0, 8, 0), MinWidth = 85 };
+        var test = new Button { Name = "TestAssistantConnectionButton", Content = "测试连接", Margin = new Thickness(0, 0, 8, 0), MinWidth = 86 };
         test.Click += TestConnection;
-        var cancel = new Button { IsCancel = true, MinWidth = 65 };
-        var save = new Button { Name = "SaveAssistantSettingsButton", Content = "保存", MinWidth = 80, Margin = new Thickness(8, 0, 0, 0), Style = (Style)FindResource("PrimaryButton") };
+        var cancel = new Button { IsCancel = true, MinWidth = 70 };
+        var save = new Button { Name = "SaveAssistantSettingsButton", Content = "保存", MinWidth = 84, Margin = new Thickness(8, 0, 0, 0), Style = (Style)FindResource("PrimaryButton") };
         save.Click += (_, _) =>
         {
             try { viewModel.SaveOptions(CurrentOptions(), _key.Password, _deleteKey.IsChecked == true); DialogResult = true; }
             catch (Exception ex) { _status.Text = AssistantViewModel.SafeError(ex, _key.Password); }
         };
         buttons.Children.Add(test); buttons.Children.Add(cancel); buttons.Children.Add(save);
-        var footer = new DockPanel { Margin = new Thickness(18, 9, 18, 9) };
+        var footerBar = new Border
+        {
+            Background = (Brush)FindResource("SurfaceBrush"),
+            BorderBrush = (Brush)FindResource("BorderBrush"),
+            BorderThickness = new Thickness(0, 1, 0, 0),
+            Padding = new Thickness(18, 10, 18, 10)
+        };
+        var footer = new DockPanel();
         DockPanel.SetDock(buttons, Dock.Right);
         footer.Children.Add(buttons);
         footer.Children.Add(_status);
+        footerBar.Child = footer;
 
-        var navigation = new UniformGrid { Rows = 1, Columns = 3, Height = 42 };
-        var pages = new Grid();
+        var navigation = new UniformGrid { Rows = 1, Columns = 3, Height = 44 };
+        var pages = new Grid { Background = (Brush)FindResource("CanvasBrush") };
         foreach (var section in sections)
         {
             section.View.Visibility = Visibility.Collapsed;
@@ -108,21 +160,44 @@ public sealed class AssistantSettingsWindow : Window
             navigation.Children.Add(tab);
         }
 
-        var layout = new DockPanel { Background = (Brush)FindResource("PanelBrush") };
+        var layout = new DockPanel { Background = (Brush)FindResource("CanvasBrush") };
         DockPanel.SetDock(navigation, Dock.Top);
-        DockPanel.SetDock(footer, Dock.Bottom);
+        DockPanel.SetDock(footerBar, Dock.Bottom);
         layout.Children.Add(navigation);
-        layout.Children.Add(footer);
+        layout.Children.Add(footerBar);
         layout.Children.Add(pages);
         Content = layout;
         ((RadioButton)navigation.Children[0]).IsChecked = true;
         Closed += (_, _) => { _closed.Cancel(); _closed.Dispose(); };
     }
 
-    private static ScrollViewer ScrollPage(FrameworkElement content) => new()
+    private Border SectionCard(string title)
+    {
+        var body = new StackPanel();
+        body.Children.Add(new TextBlock
+        {
+            Text = title,
+            FontSize = 12.5,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)FindResource("TextBrush"),
+            Margin = new Thickness(0, 0, 0, 8)
+        });
+        return new Border
+        {
+            Background = (Brush)FindResource("SurfaceBrush"),
+            BorderBrush = (Brush)FindResource("BorderBrush"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(14, 11, 14, 12),
+            Margin = new Thickness(0, 6, 0, 4),
+            Child = body
+        };
+    }
+
+    private ScrollViewer ScrollPage(FrameworkElement content) => new()
     {
         Content = content,
-        Background = Brushes.White,
+        Background = (Brush)FindResource("CanvasBrush"),
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
     };
@@ -160,11 +235,25 @@ public sealed class AssistantSettingsWindow : Window
         catch (Exception ex) { _status.Text = AssistantViewModel.SafeError(ex, key); }
         finally { button.IsEnabled = true; }
     }
-    private static TextBox AddField(Panel parent, string label, string value, string name)
+    private TextBlock FieldLabel(string text) => new()
     {
-        parent.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 10, 0, 5) });
-        var text = new TextBox { Name = name, Text = value, MinHeight = 30, Padding = new Thickness(7) };
+        Text = text,
+        FontSize = 11.5,
+        Foreground = (Brush)FindResource("SecondaryTextBrush"),
+        Margin = new Thickness(0, 8, 0, 5)
+    };
+    private TextBox AddField(Panel parent, string label, string value, string name)
+    {
+        parent.Children.Add(FieldLabel(label));
+        var text = new TextBox { Name = name, Text = value, MinHeight = 32, Padding = new Thickness(9, 6, 9, 6) };
         parent.Children.Add(text); return text;
     }
-    private static TextBlock Note(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brushes.SlateGray, FontSize = 11, Margin = new Thickness(0, 5, 0, 5) };
+    private TextBlock Note(string text) => new()
+    {
+        Text = text,
+        TextWrapping = TextWrapping.Wrap,
+        Foreground = (Brush)FindResource("MutedBrush"),
+        FontSize = 11,
+        Margin = new Thickness(0, 4, 0, 4)
+    };
 }

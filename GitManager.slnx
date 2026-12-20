@@ -7,6 +7,7 @@
   <Project Path="src/GitManager.Agent/GitManager.Agent.csproj" />
   <Project Path="src/GitManager.Mcp/GitManager.Mcp.csproj" />
   <Project Path="tests/GitManager.Tests/GitManager.Tests.csproj" />
+  <Project Path="tests/GitManager.UnitTests/GitManager.UnitTests.csproj" />
   <Project Path="tests/GitManager.AgentChecks/GitManager.AgentChecks.csproj" />
   <Project Path="tests/GitManager.UiChecks/GitManager.UiChecks.csproj" />
 </Solution>

@@ -25,8 +25,12 @@ public sealed class MarkdownView : RichTextBox
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().UsePipeTables().UseTaskLists()
         .UseEmphasisExtras(EmphasisExtraOptions.Strikethrough).DisableHtml().Build();
     private static readonly FontFamily CodeFont = new("Cascadia Mono, Consolas");
-    private static readonly Brush CodeBackground = Brush("#F0F3F6");
-    private static readonly Brush BorderColor = Brush("#D0D7DE");
+    private static readonly Brush CodeBackground = Brush("#F4F7FA");
+    private static readonly Brush InlineCodeBackground = Brush("#EEF2F7");
+    private static readonly Brush TableHeaderBackground = Brush("#F1F5F9");
+    private static readonly Brush QuoteBackground = Brush("#F8FAFC");
+    private static readonly Brush QuoteAccent = Brush("#0969DA");
+    private static readonly Brush BorderColor = Brush("#E2E8F0");
     private readonly DispatcherTimer _renderTimer;
     private bool _dirty;
     public static readonly DependencyProperty MarkdownProperty = DependencyProperty.Register(nameof(Markdown), typeof(string),
@@ -71,6 +75,7 @@ public sealed class MarkdownView : RichTextBox
         var document = new FlowDocument { PagePadding = new Thickness(0), FontFamily = FontFamily, FontSize = FontSize,
             Foreground = Foreground, TextAlignment = TextAlignment.Left, LineHeight = FontSize * 1.55 };
         foreach (var block in Markdig.Markdown.Parse(Markdown ?? "", Pipeline)) AddBlock(document.Blocks, block);
+        if (document.Blocks.LastBlock is { } last) last.Margin = new Thickness(last.Margin.Left, last.Margin.Top, last.Margin.Right, 0);
         Document = document;
         _dirty = false;
     }
@@ -93,20 +98,21 @@ public sealed class MarkdownView : RichTextBox
         {
             case HeadingBlock heading:
                 var title = Paragraph(heading.Inline);
-                title.FontSize = heading.Level switch { 1 => 19, 2 => 16, 3 => 14, _ => 12 };
+                title.FontSize = heading.Level switch { 1 => 18, 2 => 16, 3 => 13.5, _ => 12 };
                 title.FontWeight = FontWeights.SemiBold;
-                title.Margin = new Thickness(0, 8, 0, 6);
+                title.Margin = new Thickness(0, 6, 0, 5);
                 target.Add(title);
                 break;
             case ParagraphBlock paragraph: target.Add(Paragraph(paragraph.Inline)); break;
             case CodeBlock code:
                 target.Add(new Paragraph(new Run(code.Lines.ToString())) { FontFamily = CodeFont, FontSize = 11,
-                    Background = CodeBackground, Padding = new Thickness(8), BorderBrush = BorderColor, BorderThickness = new Thickness(1), Margin = new Thickness(0, 5, 0, 9) });
+                    Background = CodeBackground, Padding = new Thickness(10, 8, 10, 8), BorderBrush = BorderColor, BorderThickness = new Thickness(1), Margin = new Thickness(0, 4, 0, 8) });
                 break;
             case QuoteBlock quote:
-                var section = new Section { BorderBrush = BorderColor, BorderThickness = new Thickness(3, 0, 0, 0),
-                    Padding = new Thickness(9, 1, 0, 1), Foreground = Brush("#57606A"), Margin = new Thickness(0, 5, 0, 8) };
+                var section = new Section { BorderBrush = QuoteAccent, BorderThickness = new Thickness(3, 0, 0, 0),
+                    Background = QuoteBackground, Padding = new Thickness(10, 4, 8, 4), Foreground = Brush("#475569"), Margin = new Thickness(0, 4, 0, 8) };
                 foreach (var child in quote) AddBlock(section.Blocks, child);
+                if (section.Blocks.LastBlock is { } lastQuote) lastQuote.Margin = new Thickness(lastQuote.Margin.Left, lastQuote.Margin.Top, lastQuote.Margin.Right, 0);
                 target.Add(section);
                 break;
             case ListBlock list:
@@ -145,7 +151,7 @@ public sealed class MarkdownView : RichTextBox
             switch (inline)
             {
                 case LiteralInline literal: target.Add(new Run(literal.Content.ToString())); break;
-                case CodeInline code: target.Add(new Run(code.Content) { FontFamily = CodeFont, Background = CodeBackground }); break;
+                case CodeInline code: target.Add(new Run(code.Content) { FontFamily = CodeFont, FontSize = 11, Background = InlineCodeBackground, Foreground = Brush("#0F172A") }); break;
                 case LineBreakInline: target.Add(new LineBreak()); break;
                 case EmphasisInline emphasis:
                     var span = new Span();
@@ -192,8 +198,9 @@ public sealed class MarkdownView : RichTextBox
             {
                 var outputCell = new TableCell { Padding = new Thickness(6, 4, 6, 4), BorderBrush = BorderColor,
                     BorderThickness = new Thickness(0, 0, 1, 1), ColumnSpan = Math.Max(1, cell.ColumnSpan) };
-                if (row.IsHeader) { outputCell.FontWeight = FontWeights.SemiBold; outputCell.Background = CodeBackground; }
+                if (row.IsHeader) { outputCell.FontWeight = FontWeights.SemiBold; outputCell.Background = TableHeaderBackground; }
                 foreach (var block in cell) AddBlock(outputCell.Blocks, block);
+                if (outputCell.Blocks.LastBlock is { } lastCell) lastCell.Margin = new Thickness(lastCell.Margin.Left, lastCell.Margin.Top, lastCell.Margin.Right, 0);
                 output.Cells.Add(outputCell);
             }
         }

@@ -1,6 +1,6 @@
 # GitManager
 
-使用 **WPF + .NET 10 + Git CLI** 构建的 Windows Git 桌面客户端。界面参考 GitHub Desktop 的操作习惯。
+使用 **WPF + .NET 10 + Git CLI** 构建的 Windows Git 桌面客户端。
 
 ## 当前功能
 

@@ -3,115 +3,346 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:GitManager.App.Controls"
              PreviewKeyDown="Pane_PreviewKeyDown">
-    <Border Background="#FAFBFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1,0,0,0">
+    <Border Background="{StaticResource CanvasBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1,0,0,0">
         <Grid>
-            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-            <StackPanel Margin="12,10,12,8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Assistant Header -->
+            <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,9">
                 <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Content="设置" Command="{Binding SettingsCommand}" FontSize="10.5" Padding="6,2" Margin="0,0,5,0" />
-                        <Button Content="×" Command="{Binding CloseCommand}" Padding="5,0" ToolTip="收起助手" />
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="设置" Command="{Binding SettingsCommand}" Style="{StaticResource SubtleButton}"
+                                FontSize="11" Padding="8,4" Margin="0,0,4,0" />
+                        <Button Command="{Binding CloseCommand}" Style="{StaticResource SubtleButton}"
+                                Width="26" Height="26" Padding="0" ToolTip="收起助手" AutomationProperties.Name="收起助手">
+                            <Path Data="M 0,0 L 8,8 M 8,0 L 0,8" Stroke="{StaticResource MutedBrush}" StrokeThickness="1.4"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="8" Height="8" Stretch="Uniform" />
+                        </Button>
                     </StackPanel>
                     <Button x:Name="AssistantHistoryButton" Content="{Binding ConversationTitle}" FontWeight="SemiBold" FontSize="13"
                             HorizontalAlignment="Left" VerticalAlignment="Center" Padding="0" Margin="0,0,8,0" Cursor="Hand"
                             Background="Transparent" BorderThickness="0" Click="ConversationTitle_Click"
-                            MouseEnter="ConversationTitle_MouseEnter" MouseLeave="ConversationMenu_MouseLeave">
+                            MouseEnter="ConversationTitle_MouseEnter" MouseLeave="ConversationMenu_MouseLeave"
+                            ToolTip="悬停或点击切换历史会话">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
-                                <Border Background="Transparent" Padding="{TemplateBinding Padding}">
-                                    <TextBlock Text="{TemplateBinding Content}" FontSize="{TemplateBinding FontSize}"
-                                               FontWeight="{TemplateBinding FontWeight}" TextTrimming="CharacterEllipsis" />
+                                <Border x:Name="TitleChrome" Background="Transparent" CornerRadius="6" Padding="6,4">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{TemplateBinding Content}" FontSize="{TemplateBinding FontSize}"
+                                                   FontWeight="{TemplateBinding FontWeight}" Foreground="{StaticResource TextBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <Path Grid.Column="1" Data="M 0,0 L 3.5,3.5 L 7,0" Stroke="{StaticResource MutedBrush}"
+                                              StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                              Margin="6,1,0,0" VerticalAlignment="Center" />
+                                    </Grid>
                                 </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="TitleChrome" Property="Background" Value="{StaticResource HoverBrush}" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
                             </ControlTemplate>
                         </Button.Template>
                     </Button>
                 </DockPanel>
-            </StackPanel>
-            <ScrollViewer x:Name="ConversationScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="12,0,12,10">
+            </Border>
+
+            <!-- Conversation Feed -->
+            <ScrollViewer x:Name="ConversationScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="12,10,12,10">
                 <StackPanel>
+                    <!-- Calm Empty State -->
+                    <StackPanel HorizontalAlignment="Center" Margin="12,48,12,24" IsHitTestVisible="False">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsLiveConversation}" Value="True" />
+                                            <Condition Binding="{Binding Messages.Count}" Value="0" />
+                                            <Condition Binding="{Binding HasDraft}" Value="False" />
+                                            <Condition Binding="{Binding Plans.Count}" Value="0" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <Border Width="40" Height="40" CornerRadius="12" Background="{StaticResource BlueSoftBrush}"
+                                BorderBrush="{StaticResource BlueSoftBorderBrush}" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,12">
+                            <Path Data="M 9,1 L 11,7 L 17,9 L 11,11 L 9,17 L 7,11 L 1,9 L 7,7 Z"
+                                  Fill="{StaticResource BlueBrush}" Width="16" Height="16" Stretch="Uniform"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="Git 助手" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"
+                                   HorizontalAlignment="Center" Margin="0,0,0,5" />
+                        <TextBlock Text="提问提交变更、分析 Diff 或生成提交说明" FontSize="11.5" Foreground="{StaticResource MutedBrush}"
+                                   TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+                    </StackPanel>
+
                     <ItemsControl x:Name="ConversationMessages" ItemsSource="{Binding DisplayedMessages, NotifyOnTargetUpdated=True}" TargetUpdated="ConversationMessages_TargetUpdated">
-                        <ItemsControl.ItemTemplate><DataTemplate>
-                            <StackPanel Margin="0,7,0,12">
-                                <TextBlock Text="{Binding Label}" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,5" />
-                                <Expander Header="读取与检索记录" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,5">
-                                    <Expander.Style><Style TargetType="Expander"><Setter Property="Visibility" Value="Visible" />
-                                        <Style.Triggers><DataTrigger Binding="{Binding ToolSteps.Count}" Value="0"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
-                                    </Style></Expander.Style>
-                                    <ItemsControl ItemsSource="{Binding ToolSteps}"><ItemsControl.ItemTemplate><DataTemplate>
-                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,3" />
-                                    </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
-                                </Expander>
-                                <controls:MarkdownView Markdown="{Binding Text}" FontSize="11.5" SourceRequested="Source_Requested"
-                                                       AllowSourceLinks="{Binding DataContext.IsLiveConversation, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-                            </StackPanel>
-                        </DataTemplate></ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <StackPanel Visibility="{Binding IsLiveConversation, Converter={StaticResource BoolVisibility}}">
-                    <Border x:Name="CommitDraftCard" Background="White" BorderBrush="#C7DDF5" BorderThickness="1" CornerRadius="5" Padding="10" Margin="0,7,0,10" Visibility="{Binding HasDraft, Converter={StaticResource BoolVisibility}}">
-                        <StackPanel>
-                            <TextBlock Text="提交草稿" FontWeight="SemiBold" Margin="0,0,0,7" />
-                            <TextBlock Text="{Binding Draft.Summary}" TextWrapping="Wrap" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding Draft.Description}" TextWrapping="Wrap" FontSize="11" Margin="0,7,0,9" Foreground="{StaticResource MutedBrush}" />
-                            <TextBlock Text="{Binding Draft.Warning}" TextWrapping="Wrap" FontSize="10.5" Foreground="#9A6700" Margin="0,0,0,7" Visibility="{Binding Draft.Warning, Converter={StaticResource StringVisibility}}" />
-                            <Button Content="填入提交区" Command="{Binding ApplyDraftCommand}" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Padding="10,4" />
-                        </StackPanel>
-                    </Border>
-                    <ItemsControl ItemsSource="{Binding Plans}">
-                        <ItemsControl.ItemTemplate><DataTemplate>
-                            <Border Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="10" Margin="0,6,0,5">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding Status}" Foreground="{StaticResource BlueBrush}" FontSize="10.5" Margin="0,5,0,4" />
-                                    <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="10.5" MaxHeight="90" TextTrimming="CharacterEllipsis" />
-                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding CanReview, Converter={StaticResource BoolVisibility}}">
-                                        <Button Content="查看预览…" Click="ReviewPlan_Click" Padding="9,3" Margin="0,0,6,0" />
-                                        <Button Content="取消计划" Click="DeclinePlan_Click" Padding="7,3" />
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="12,9" BorderThickness="1" SnapsToDevicePixels="True">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+                                            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+                                            <Setter Property="CornerRadius" Value="10,10,10,3" />
+                                            <Setter Property="Margin" Value="0,3,6,10" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Label}" Value="你">
+                                                    <Setter Property="Background" Value="#EAF2FF" />
+                                                    <Setter Property="BorderBrush" Value="#CFE1FC" />
+                                                    <Setter Property="CornerRadius" Value="10,10,3,10" />
+                                                    <Setter Property="Margin" Value="22,3,0,10" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                                            <Ellipse Width="6" Height="6" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                <Ellipse.Style>
+                                                    <Style TargetType="Ellipse">
+                                                        <Setter Property="Fill" Value="{StaticResource BlueBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Label}" Value="你">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Ellipse.Style>
+                                            </Ellipse>
+                                            <TextBlock Text="{Binding Label}" FontSize="10.5" FontWeight="SemiBold">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Label}" Value="你">
+                                                                <Setter Property="Foreground" Value="{StaticResource BlueBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <Expander Header="读取与检索记录" FontSize="10.5" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,7">
+                                            <Expander.Style>
+                                                <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding ToolSteps.Count}" Value="0">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Expander.Style>
+                                            <ItemsControl ItemsSource="{Binding ToolSteps}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="10.5"
+                                                                   Foreground="{StaticResource MutedBrush}" Margin="0,2" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Expander>
+                                        <controls:MarkdownView Markdown="{Binding Text}" FontSize="12" SourceRequested="Source_Requested"
+                                                               AllowSourceLinks="{Binding DataContext.IsLiveConversation, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                     </StackPanel>
-                                </StackPanel>
-                            </Border>
-                        </DataTemplate></ItemsControl.ItemTemplate>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
                     </ItemsControl>
+
+                    <!-- Live Cards: Commit Draft & Operation Plans -->
+                    <StackPanel Visibility="{Binding IsLiveConversation, Converter={StaticResource BoolVisibility}}">
+                        <Border x:Name="CommitDraftCard" Background="{StaticResource SurfaceBrush}" BorderBrush="#93C5FD"
+                                BorderThickness="1" CornerRadius="10" Margin="0,4,0,10" ClipToBounds="True"
+                                Visibility="{Binding HasDraft, Converter={StaticResource BoolVisibility}}">
+                            <StackPanel>
+                                <Border Background="{StaticResource BlueSoftBrush}" BorderBrush="#DBEAFE" BorderThickness="0,0,0,1" Padding="12,7">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="M 6,0.5 L 7.5,4.5 L 11.5,6 L 7.5,7.5 L 6,11.5 L 4.5,7.5 L 0.5,6 L 4.5,4.5 Z"
+                                              Fill="{StaticResource BlueBrush}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,6,0" />
+                                        <TextBlock Text="提交草稿" FontWeight="SemiBold" FontSize="11.5" Foreground="{StaticResource BlueBrush}" />
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel Margin="12,10,12,12">
+                                    <TextBlock Text="{Binding Draft.Summary}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="12.5" Foreground="{StaticResource TextBrush}" />
+                                    <TextBlock Text="{Binding Draft.Description}" TextWrapping="Wrap" FontSize="11.5" Margin="0,6,0,10" Foreground="{StaticResource MutedBrush}"
+                                               Visibility="{Binding Draft.Description, Converter={StaticResource StringVisibility}}" />
+                                    <Border Background="{StaticResource AmberSoftBrush}" BorderBrush="#FDE68A" BorderThickness="1" CornerRadius="6" Padding="8,5" Margin="0,0,0,9"
+                                            Visibility="{Binding Draft.Warning, Converter={StaticResource StringVisibility}}">
+                                        <TextBlock Text="{Binding Draft.Warning}" TextWrapping="Wrap" FontSize="10.5" Foreground="{StaticResource AmberBrush}" />
+                                    </Border>
+                                    <Button Content="填入提交区" Command="{Binding ApplyDraftCommand}" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Padding="12,5" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <ItemsControl ItemsSource="{Binding Plans}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource ControlBorderBrush}"
+                                            BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,4,0,8">
+                                        <StackPanel>
+                                            <DockPanel Margin="0,0,0,5">
+                                                <Border DockPanel.Dock="Right" Background="{StaticResource BlueSoftBrush}" CornerRadius="5" Padding="6,2" Margin="6,0,0,0">
+                                                    <TextBlock Text="{Binding Status}" Foreground="{StaticResource BlueBrush}" FontSize="10" FontWeight="SemiBold" />
+                                                </Border>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="12" TextWrapping="Wrap" />
+                                            </DockPanel>
+                                            <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="11" MaxHeight="90" TextTrimming="CharacterEllipsis" />
+                                            <StackPanel Orientation="Horizontal" Margin="0,9,0,0" Visibility="{Binding CanReview, Converter={StaticResource BoolVisibility}}">
+                                                <Button Content="查看预览…" Click="ReviewPlan_Click" Style="{StaticResource PrimaryButton}" Padding="10,4" Margin="0,0,6,0" />
+                                                <Button Content="取消计划" Click="DeclinePlan_Click" Padding="9,4" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>
-            <StackPanel Grid.Row="2" Margin="12,5,12,10">
-                <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="{StaticResource RedBrush}" FontSize="10.5" MaxHeight="90" Margin="0,0,0,5" />
-                <TextBox x:Name="AssistantInput" Text="{Binding Input, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="58" MaxHeight="120" VerticalScrollBarVisibility="Auto" PreviewKeyDown="Input_KeyDown" ToolTip="描述你的 Git 问题，Ctrl+Enter 发送"
-                         Visibility="{Binding IsLiveConversation, Converter={StaticResource BoolVisibility}}" />
-                <DockPanel Margin="0,8,0,5">
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding IsLiveConversation, Converter={StaticResource BoolVisibility}}">
-                        <Button Content="停止" Command="{Binding CancelCommand}" Padding="9,4" Margin="0,0,5,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolVisibility}}" />
-                        <Button x:Name="SendAssistantButton" Content="发送" Command="{Binding SendCommand}" Padding="12,4" Style="{StaticResource PrimaryButton}" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <Button Content="新建对话" Command="{Binding NewConversationCommand}" Padding="0,3" FontSize="10" Background="Transparent" BorderThickness="0" />
-                        <Button Content="返回当前对话" Command="{Binding ReturnToConversationCommand}" Padding="0,3" FontSize="10" Background="Transparent" BorderThickness="0" Margin="12,0,0,0"
-                                Visibility="{Binding IsViewingHistory, Converter={StaticResource BoolVisibility}}" />
-                    </StackPanel>
-                </DockPanel>
-                <TextBlock Text="{Binding McpStatus}" Foreground="#87939F" FontSize="9.5" TextTrimming="CharacterEllipsis" ToolTip="{Binding McpStatus}" />
-            </StackPanel>
-            <Border x:Name="ConversationMenu" Grid.Row="1" Grid.RowSpan="2" Panel.ZIndex="1" VerticalAlignment="Top" Margin="12,0,12,0"
-                    Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="5" Visibility="Collapsed"
+
+            <!-- Unified Composer Footer -->
+            <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="12,10,12,10">
+                <StackPanel>
+                    <Border Background="{StaticResource RedSoftBrush}" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,0,8"
+                            Visibility="{Binding Error, Converter={StaticResource StringVisibility}}">
+                        <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="{StaticResource RedBrush}" FontSize="11" MaxHeight="90" />
+                    </Border>
+
+                    <!-- Rounded Unified Input Card (Top-Left Text Alignment) -->
+                    <Border CornerRadius="10" BorderThickness="1" Background="{StaticResource SurfaceBrush}" SnapsToDevicePixels="True"
+                            Visibility="{Binding IsLiveConversation, Converter={StaticResource BoolVisibility}}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource ControlHoverBorderBrush}" />
+                                    </Trigger>
+                                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BlueBrush}" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid>
+                                <TextBox x:Name="AssistantInput"
+                                         Text="{Binding Input, UpdateSourceTrigger=PropertyChanged}"
+                                         TextWrapping="Wrap"
+                                         AcceptsReturn="True"
+                                         VerticalContentAlignment="Top"
+                                         HorizontalContentAlignment="Left"
+                                         TextAlignment="Left"
+                                         BorderThickness="0"
+                                         Background="Transparent"
+                                         Padding="11,9,11,4"
+                                         MinHeight="58"
+                                         MaxHeight="128"
+                                         VerticalScrollBarVisibility="Auto"
+                                         PreviewKeyDown="Input_KeyDown"
+                                         ToolTip="描述你的 Git 问题，Ctrl+Enter 发送" />
+                                <TextBlock Text="描述你的 Git 问题…" Margin="13,9,11,4" VerticalAlignment="Top" HorizontalAlignment="Left"
+                                           Foreground="{StaticResource SubtleTextBrush}" IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Input}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                            <DockPanel Grid.Row="1" Margin="10,2,8,8">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Content="停止" Command="{Binding CancelCommand}" Padding="10,4" Margin="0,0,6,0"
+                                            Visibility="{Binding IsBusy, Converter={StaticResource BoolVisibility}}" />
+                                    <Button x:Name="SendAssistantButton" Content="发送" Command="{Binding SendCommand}"
+                                            Padding="13,4" Style="{StaticResource PrimaryButton}" />
+                                </StackPanel>
+                                <TextBlock Text="Ctrl+Enter 发送" FontSize="10" Foreground="{StaticResource SubtleTextBrush}" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Secondary Actions & MCP Status -->
+                    <DockPanel Margin="2,8,2,0">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                            <Ellipse Width="6" Height="6" Margin="0,0,5,0" VerticalAlignment="Center">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{StaticResource SubtleTextBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Options.EnableMcp}" Value="True">
+                                                <Setter Property="Fill" Value="#10B981" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding McpStatus}" Foreground="{StaticResource SubtleTextBrush}" FontSize="10"
+                                       TextTrimming="CharacterEllipsis" MaxWidth="150" ToolTip="{Binding McpStatus}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="新建对话" Command="{Binding NewConversationCommand}" Style="{StaticResource SubtleButton}"
+                                    Padding="6,3" FontSize="10.5" Foreground="{StaticResource MutedBrush}" />
+                            <Button Content="返回当前对话" Command="{Binding ReturnToConversationCommand}" Style="{StaticResource SubtleButton}"
+                                    Padding="6,3" FontSize="10.5" Foreground="{StaticResource BlueBrush}" Margin="4,0,0,0"
+                                    Visibility="{Binding IsViewingHistory, Converter={StaticResource BoolVisibility}}" />
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Floating History Popover -->
+            <Border x:Name="ConversationMenu" Grid.Row="1" Grid.RowSpan="2" Panel.ZIndex="1" VerticalAlignment="Top" Margin="10,6,10,0"
+                    Background="White" BorderBrush="{StaticResource ControlBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="4"
+                    Visibility="Collapsed" SnapsToDevicePixels="True"
                     MouseEnter="ConversationMenu_MouseEnter" MouseLeave="ConversationMenu_MouseLeave">
+                <Border.Effect>
+                    <DropShadowEffect Color="#0F172A" BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.14" />
+                </Border.Effect>
                 <DockPanel>
-                    <TextBlock x:Name="ConversationMenuStatus" DockPanel.Dock="Top" Margin="10,8" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
-                    <ListBox x:Name="ConversationList" MaxHeight="290" Padding="3" Margin="0,2" AutomationProperties.Name="历史会话列表"
+                    <TextBlock x:Name="ConversationMenuStatus" DockPanel.Dock="Top" Margin="10,7" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
+                    <ListBox x:Name="ConversationList" MaxHeight="290" Padding="2" Margin="0,1" AutomationProperties.Name="历史会话列表"
                              IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <DockPanel LastChildFill="True" Margin="0,1" ToolTip="{Binding RepositoryPath}">
-                                    <Button DockPanel.Dock="Right" Content="×" ToolTip="删除会话" AutomationProperties.Name="删除会话" Click="DeleteConversation_Click"
-                                            VerticalAlignment="Center" Padding="6,3" Margin="2,0,3,0" Background="Transparent" BorderThickness="0" />
-                                    <Button DockPanel.Dock="Right" Content="备份" ToolTip="备份到账号" AutomationProperties.Name="备份到账号" Click="BackupConversation_Click"
-                                            VerticalAlignment="Center" Padding="6,3" Margin="2,0,0,0" Background="Transparent" BorderThickness="0" FontSize="10.5" />
-                                    <Button HorizontalContentAlignment="Left" Padding="8,5" Background="Transparent" BorderThickness="0" Click="OpenConversation_Click">
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding Scope}" FontSize="10" TextTrimming="CharacterEllipsis" Foreground="{StaticResource MutedBrush}" />
-                                        </StackPanel>
-                                    </Button>
-                                </DockPanel>
+                                <Border CornerRadius="6" Margin="0,1">
+                                    <DockPanel LastChildFill="True" ToolTip="{Binding RepositoryPath}">
+                                        <Button DockPanel.Dock="Right" Content="×" ToolTip="删除会话" AutomationProperties.Name="删除会话" Click="DeleteConversation_Click"
+                                                Style="{StaticResource SubtleButton}" VerticalAlignment="Center" Padding="7,4" Margin="2,0,2,0" Foreground="{StaticResource MutedBrush}" />
+                                        <Button DockPanel.Dock="Right" Content="备份" ToolTip="备份到账号" AutomationProperties.Name="备份到账号" Click="BackupConversation_Click"
+                                                Style="{StaticResource SubtleButton}" VerticalAlignment="Center" Padding="7,4" Margin="2,0,0,0" FontSize="10.5" Foreground="{StaticResource BlueBrush}" />
+                                        <Button HorizontalContentAlignment="Left" Padding="8,6" Style="{StaticResource SubtleButton}" Click="OpenConversation_Click">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Scope}" FontSize="10" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" Foreground="{StaticResource MutedBrush}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DockPanel>
+                                </Border>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>

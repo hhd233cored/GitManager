@@ -26,18 +26,43 @@ internal static class SourcePreviewWindow
         var source = document.RootElement;
         var hash = source.GetProperty("hash").GetString();
         var changed = query.TryGetValue("hash", out var previous) && hash != previous;
-        var panel = new DockPanel { Margin = new Thickness(14), Background = Brushes.White };
-        var heading = new TextBlock { Text = file + $" : {line}\n" + (changed ? "文件已变化，以下为当前工作区内容。" : "当前工作区内容") + " · SHA256 " + hash,
-            TextWrapping = TextWrapping.Wrap, Foreground = Brushes.SlateGray, Margin = new Thickness(0, 0, 0, 10) };
-        DockPanel.SetDock(heading, Dock.Top); panel.Children.Add(heading);
+
+        var surface = (Brush)Application.Current.FindResource("SurfaceBrush");
+        var canvas = (Brush)Application.Current.FindResource("CanvasBrush");
+        var border = (Brush)Application.Current.FindResource("BorderBrush");
+        var textBrush = (Brush)Application.Current.FindResource("TextBrush");
+        var muted = (Brush)Application.Current.FindResource("MutedBrush");
+        var mono = (FontFamily)Application.Current.FindResource("MonoFont");
+
+        var headerStack = new StackPanel();
+        headerStack.Children.Add(new TextBlock { Text = $"{file} : {line}", FontFamily = mono, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = textBrush });
+        headerStack.Children.Add(new TextBlock { Text = (changed ? "文件已变化，以下为当前工作区内容" : "当前工作区内容") + " · SHA256 " + hash, TextWrapping = TextWrapping.Wrap, Foreground = muted, FontSize = 11, Margin = new Thickness(0, 4, 0, 0) });
+        var header = new Border { Background = surface, BorderBrush = border, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(16, 12, 16, 12), Child = headerStack };
+
         var text = string.Join(Environment.NewLine, source.GetProperty("lines").EnumerateArray().Select(item =>
             $"{item.GetProperty("line").GetInt32(),5}  {item.GetProperty("text").GetString()}"));
-        var code = new TextBox { Text = text, IsReadOnly = true, FontFamily = new FontFamily("Cascadia Mono, Consolas"), FontSize = 13,
-            FontWeight = FontWeights.Normal, VerticalContentAlignment = VerticalAlignment.Top, Padding = new Thickness(8),
-            TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        var code = new TextBox
+        {
+            Text = text,
+            IsReadOnly = true,
+            FontFamily = mono,
+            FontSize = 12.5,
+            FontWeight = FontWeights.Normal,
+            VerticalContentAlignment = VerticalAlignment.Top,
+            Padding = new Thickness(12, 10, 12, 10),
+            Margin = new Thickness(14),
+            Background = surface,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
+
+        var panel = new DockPanel { Background = canvas };
+        DockPanel.SetDock(header, Dock.Top);
+        panel.Children.Add(header);
         panel.Children.Add(code);
         var window = new Window { Owner = owner, Title = "源码引用 · " + file, Width = 900, Height = 640, MinWidth = 400, MinHeight = 250,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = panel, Background = Brushes.White };
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = panel, Background = canvas };
         var startLine = source.GetProperty("startLine").GetInt32();
         window.Loaded += (_, _) => code.ScrollToLine(Math.Max(0, line - startLine));
         // Extract all values before disposing the JSON document (ShowDialog keeps it alive until close).

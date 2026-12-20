@@ -120,7 +120,7 @@ internal static class ChangesAndMenuChecks
         await Task.Delay(150);
         var frame = (Border)popup.Child;
         Assert(popup.IsOpen && frame.ActualWidth > 0, "Menu template failed to render.");
-        Assert(((SolidColorBrush)frame.Background).Color == Colors.White, "The menu popup background must be pure white.");
+        Assert(((SolidColorBrush)frame.Background).Color == Color.FromRgb(27, 33, 44), "The top menu popup background must match the dark header menu surface.");
         var first = menu.Items.OfType<MenuItem>().First();
         first.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.MouseEnterEvent });
         first.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.MouseMoveEvent });
@@ -131,7 +131,7 @@ internal static class ChangesAndMenuChecks
             $"The highlighted menu item should be blue (highlighted={first.IsHighlighted}, focused={first.IsKeyboardFocused}, background={chrome.Background}).");
         popup.IsOpen = false;
         popup.ClearValue(Popup.IsOpenProperty);
-        Console.WriteLine("PASS white menu popup template and blue hovered item.");
+        Console.WriteLine("PASS dark top menu popup template and blue hovered item.");
     }
 
     private static CheckBox FileCheckBox(ListBox list, string path) => Descendants<CheckBox>(list).Single(box => box.DataContext is FileItem item && item.Path == path);

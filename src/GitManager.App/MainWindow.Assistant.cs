@@ -34,11 +34,13 @@ public partial class MainWindow
             AssistantColumn.Width = new GridLength(330); AssistantColumn.MinWidth = 300; AssistantColumn.MaxWidth = 550;
             AssistantSplitterColumn.Width = new GridLength(5);
             AssistantPanel.Visibility = AssistantSplitter.Visibility = Visibility.Visible;
+            ToggleAssistantButton.Tag = "Open";
         }
         else
         {
             WorkspaceColumn.MinWidth = 0;
             AssistantPanel.Visibility = AssistantSplitter.Visibility = Visibility.Collapsed;
+            ToggleAssistantButton.Tag = null;
             AssistantColumn.MinWidth = 0; AssistantColumn.Width = new GridLength(0); AssistantSplitterColumn.Width = new GridLength(0);
             ChangesColumn.MinWidth = 225; HistoryColumn.MinWidth = 280; DetailsColumn.MinWidth = 390;
             ChangesColumn.Width = _changesWidth; HistoryColumn.Width = _historyWidth; DetailsColumn.Width = _detailsWidth;

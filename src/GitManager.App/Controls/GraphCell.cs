@@ -18,8 +18,15 @@ public sealed class GraphCell : FrameworkElement
     public static readonly DependencyProperty IsContinuationProperty = DependencyProperty.Register(nameof(IsContinuation), typeof(bool), typeof(GraphCell),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
     public bool IsContinuation { get => (bool)GetValue(IsContinuationProperty); set => SetValue(IsContinuationProperty, value); }
-    private static readonly Brush[] Palette = [ColorBrush("#3D8BEB"), ColorBrush("#D99C32"), ColorBrush("#C65BA5"),
-        ColorBrush("#30A46C"), ColorBrush("#8E6BCD"), ColorBrush("#22A6B3"), ColorBrush("#E07A53")];
+    private static readonly Brush[] Palette = [ColorBrush("#2563EB"), ColorBrush("#D97706"), ColorBrush("#C026D3"),
+        ColorBrush("#059669"), ColorBrush("#7C3AED"), ColorBrush("#0891B2"), ColorBrush("#EA580C")];
+    private static readonly Pen[] RailPens = Palette.Select(CreateRailPen).ToArray();
+    private static Pen CreateRailPen(Brush brush)
+    {
+        var pen = new Pen(brush, 2) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+        pen.Freeze();
+        return pen;
+    }
     private static Brush ColorBrush(string color)
     {
         var brush = (SolidColorBrush)new BrushConverter().ConvertFromString(color)!;
@@ -34,7 +41,7 @@ public sealed class GraphCell : FrameworkElement
         if (IsContinuation)
         {
             foreach (var edge in Row.Edges.Where(edge => edge.ToY == 1).DistinctBy(edge => (edge.ToLane, edge.Color)))
-                dc.DrawLine(new Pen(Palette[edge.Color % Palette.Length], 2), new Point(X(edge.ToLane), 0), new Point(X(edge.ToLane), ActualHeight));
+                dc.DrawLine(RailPens[edge.Color % RailPens.Length], new Point(X(edge.ToLane), 0), new Point(X(edge.ToLane), ActualHeight));
             return;
         }
         foreach (var edge in Row.Edges)
@@ -53,7 +60,7 @@ public sealed class GraphCell : FrameworkElement
                 }
             }
             geometry.Freeze();
-            dc.DrawGeometry(null, new Pen(Palette[edge.Color % Palette.Length], 2), geometry);
+            dc.DrawGeometry(null, RailPens[edge.Color % RailPens.Length], geometry);
         }
         if (!IsNodeVisible) return;
         var center = new Point(X(Row.NodeLane), ActualHeight / 2);
