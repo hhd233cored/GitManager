@@ -40,8 +40,8 @@ public partial class CloudAccountPane : UserControl
     private Task SignInAsync(bool register) => RunAsync(async cancellationToken =>
     {
         var password = AccountPassword.Password;
-        AccountPassword.Clear();
         await _account.SignInAsync(ServerAddress.Text, AccountEmail.Text, password, register, cancellationToken);
+        AccountPassword.Clear();
         AccountEmail.Text = _account.Email;
         await RefreshAsync(cancellationToken);
         Status.Text = register ? "已注册并登录。" : "已登录。";

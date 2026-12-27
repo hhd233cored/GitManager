@@ -17,7 +17,7 @@ internal sealed class CloudAccountClient
     };
     private Session? _session;
 
-    public string ServerAddress { get; private set; } = Environment.GetEnvironmentVariable("GITMANAGER_SERVER_URL") ?? "http://127.0.0.1:5187";
+    public string ServerAddress { get; private set; } = Environment.GetEnvironmentVariable("GITMANAGER_SERVER_URL") ?? "https://gitmanager.airchord.org";
     public string? Email => _session?.Email;
 
     public async Task SignInAsync(string address, string email, string password, bool register, CancellationToken cancellationToken)
